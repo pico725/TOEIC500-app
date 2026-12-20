@@ -1,27 +1,28 @@
-TOEIC 1,000 Words — Re-selected edition
+TOEIC 1,000 Words — Updated UI edition
 
-Level distribution:
-- Basic (基礎): 400 words
-- Frequent (頻出): 300 words
-- Essential (必須): 200 words
-- Advanced (発展): 100 words
+Levels:
+- 基礎 400語
+- 頻出 300語
+- 必須 200語
+- 発展 100語
 
-Features:
-- Vocabulary list with level filter and search
-- English/Japanese meanings, approximate katakana reading, example sentence and Japanese translation
-- English-to-Japanese and Japanese-to-English four-choice quiz
-- Quiz can be limited to a selected level
-- Known-word tracking and incorrect-answer review
-- Local browser storage; no account, password, ads, analytics, or external API
+Updated screens:
+- Home: simplified menu and compact learning progress
+- Vocabulary list: level filters, search, vocabulary cards and known-word tracking
+- Quiz: level selection, 10/20/50-question setting, English-to-Japanese or Japanese-to-English four-choice quiz, results
+- Review: wrong answers, unlearned words, level-based review, and review quiz
 
-Selection policy:
-The vocabulary was reselected from TOEIC-oriented everyday and workplace vocabulary candidates. Levels are an original study-design classification, not official TOEIC score bands or an ETS ranking. Official IIBC materials identify frequent TOEIC vocabulary and common business/life contexts; this app uses those contexts as guidance, but does not reproduce official test questions or official vocabulary lists.
+Update:
+1. Extract this ZIP.
+2. Upload and replace all six files in the existing GitHub Pages repository.
+3. Commit the changes.
+4. Open the same Pages URL in Safari and refresh.
 
-iPhone setup:
-1. Upload the files in this ZIP to an HTTPS-hosted website.
-2. Open the HTTPS URL in Safari on iPhone.
-3. Tap Share, then Add to Home Screen.
+Progress:
+- This update keeps the same localStorage key ('toeic1000_rebuilt') so progress from the immediately previous reselected app is retained in the same browser.
+- The app stores data locally in the browser; it is not cloud-synced. Do not clear website data if you want to keep progress.
 
-Data:
-This is a PWA, not a native App Store app. Learning data is stored in localStorage in this browser and is not encrypted or cloud-synced. Clearing website data may erase it. The rebuilt app uses a new storage key, so previous app progress is not imported; the previous saved data is left untouched in browser storage.
-Katakana is only an approximate pronunciation aid. Example sentences are original study examples and are not quotations from TOEIC tests.
+Notes:
+- This is a PWA, not a native App Store app.
+- Katakana is an approximate pronunciation aid. Example sentences are original study examples.
+- Level categories are an original study-design classification, not official TOEIC score bands or an official ETS vocabulary list.
