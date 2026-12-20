@@ -15,17 +15,48 @@
 .menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.menu-card{text-align:left;color:var(--navy);min-height:100px}.menu-card b{display:block;font-size:17px;margin-bottom:5px}.menu-card span{font-size:12px;color:var(--muted)}.section-title{font-size:16px;margin:8px 0}.progress{height:7px;background:#e8edf3;border-radius:10px;overflow:hidden}.progress>i{display:block;height:100%;background:var(--blue)}
 #listLevel,#quizLevel,#reviewLevel{margin:8px 0}
 @media(max-width:370px){.tabs button{font-size:11px}.stat b{font-size:19px}}
+
+/* Motivational home dashboard */
+.home-hero{position:relative;overflow:hidden;border:0;background:linear-gradient(130deg,#142b49 0%,#1d4770 62%,#2878a8 100%);color:#fff;border-radius:18px;padding:20px;margin:4px 0 13px;box-shadow:0 8px 22px #16345220}
+.home-hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff24;border-radius:50%;right:-42px;top:-58px;box-shadow:0 0 0 18px #ffffff0b,0 0 0 38px #ffffff08}
+.home-hero .eyebrow{font-size:11px;letter-spacing:.13em;color:#d7e7f8;font-weight:700}
+.home-hero h2{font-size:21px;line-height:1.4;margin:8px 0 5px;color:#fff}
+.home-hero p{margin:0;color:#e0ebf6;font-size:13px;line-height:1.65}
+
+
+
+
+
+.home-progress-card{border-radius:18px;padding:18px;border:1px solid #dce5ef;background:#fff;box-shadow:0 4px 14px #152b4510}
+.home-progress-card .progress{background:#e8edf4;border-radius:99px;overflow:hidden}
+.home-progress-card .progress i{background:linear-gradient(90deg,#2878d0,#42b7a4);border-radius:99px}
+.home-encourage{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#f0f7ff;color:#315778;font-size:13px;font-weight:650}
+
+
+.streak-simple{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:11px 13px;border-radius:11px;background:#ffffff16;border:1px solid #ffffff30}
+.streak-simple span{font-size:13px;color:#e2edf7}
+.streak-simple strong{font-size:18px;color:#fff;font-weight:750}
 </style></head><body>
 <header class="top"><div class="topbar"><button class="hamburger" id="menuOpen" aria-label="メニューを開く">☰</button><div><small>VOCABULARY TRAINING</small><h1>TOEIC 1,000 Words</h1></div></div></header>
 <div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="drawer" id="drawer" aria-label="メインメニュー"><div class="drawer-head"><span>メニュー</span><button class="drawer-close" id="menuClose" aria-label="閉じる">×</button></div><button class="drawer-link active" data-tab="home">ホーム</button><button class="drawer-link" data-tab="list">単語一覧</button><button class="drawer-link" data-tab="quiz">単語テスト</button><button class="drawer-link" data-tab="review">復習</button><div class="drawer-note">TOEIC 1,000 Words</div></aside>
 <main class="wrap"><div class="hidden" aria-hidden="true"><b id="total">1000</b><b id="score">0</b><b id="known">0</b></div>
 
 <section id="home">
-<div class="panel" style="margin-top:4px;padding:18px">
-<div class="row"><b style="font-size:17px">学習進捗</b><span class="pill" id="homePercent">0%</span></div>
-<div style="display:flex;align-items:baseline;gap:5px;margin:15px 0 10px"><strong id="homeProgressNumber" style="font-size:34px;color:var(--navy)">0</strong><span class="muted">/ 1,000語 習得</span></div>
-<div class="progress" style="height:10px"><i id="homeProgressBar" style="width:0%"></i></div>
-<p class="muted" style="margin:10px 0 0">「覚えた単語」に登録した単語の進捗です。</p>
+<div class="home-hero">
+ <div class="eyebrow">YOUR DAILY TOEIC JOURNEY</div>
+ <h2 id="homeGreeting">今日の一歩が、1,000語への近道。</h2>
+ <p>完璧を目指さず、毎日少しずつ。続けた分だけ力になります。</p>
+ <div class="streak-simple">
+  <span>連続学習日数</span>
+  <strong><span id="homeStreak">0</span>日</strong>
+ </div>
+</div>
+<div class="home-progress-card">
+ <div class="row"><b style="font-size:17px">学習進捗</b><span class="pill" id="homePercent">0%</span></div>
+ <div style="display:flex;align-items:baseline;gap:5px;margin:15px 0 10px"><strong id="homeProgressNumber" style="font-size:34px;color:var(--navy)">0</strong><span class="muted">/ 1,000語 習得</span></div>
+ <div class="progress" style="height:11px"><i id="homeProgressBar" style="width:0%"></i></div>
+ <p class="muted" style="margin:10px 0 0">「覚えた単語」に登録した単語の進捗です。</p>
+ <div class="home-encourage" id="homeEncourage">まずは今日、5語覚えることから始めましょう。</div>
 </div>
 </section>
 
@@ -85,10 +116,23 @@ if(!state.vocabularyV2){
 }
 let session={pool:[],pos:0,count:10,selected:null,done:false,direction:"en-ja",mode:"normal"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function localDateKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function recordStudyDay(){
+ const today=localDateKey();
+ if(state.lastStudyDate!==today){
+  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+  const yKey=`${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+  state.streakDays=state.lastStudyDate===yKey?(state.streakDays||0)+1:1;
+  state.lastStudyDate=today;
+ }
+}
 function save(){localStorage.setItem('toeic1000_rebuilt',JSON.stringify(state));stats()}
 function stats(){
  $('score').textContent=state.score;$('known').textContent=state.known.length;$('total').textContent=WORDS.length;
  $('homeProgressNumber').textContent=state.known.length.toLocaleString();$('homePercent').textContent=Math.round(state.known.length/WORDS.length*100)+'%';$('homeProgressBar').style.width=(state.known.length/WORDS.length*100)+'%';
+ $('homeStreak').textContent=state.streakDays||0;
+ const pct=Math.round(state.known.length/WORDS.length*100);
+ $('homeEncourage').textContent=pct===100?'🎉 1,000語達成！素晴らしい継続力です。':pct>=50?'✨ 半分を突破！この調子でゴールを目指しましょう。':pct>=20?'👏 着実に前進中。毎日の積み重ねが力になります。':state.known.length>0?'🌱 いいスタートです。次の5語を覚えてみましょう。':'🌱 まずは今日、5語覚えることから始めましょう。';
  $('wrongCount').textContent=state.wrong.length;$('unlearnedCount').textContent=WORDS.length-state.known.length;$('reviewKnownCount').textContent=state.known.length;
 }
 function go(tabName){document.querySelectorAll('.drawer-link').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabName));['home','list','quiz','review'].forEach(x=>$(x).classList.toggle('hidden',x!==tabName));if(tabName==='list')renderList();if(tabName==='review')renderReview();if(tabName==='quiz')showQuizSetup()}
@@ -97,7 +141,7 @@ function openDrawer(){$('drawer').classList.add('open');$('drawerBackdrop').clas
 $('menuOpen').onclick=openDrawer;$('menuClose').onclick=closeDrawer;$('drawerBackdrop').onclick=closeDrawer;
 document.querySelectorAll('.drawer-link').forEach(b=>b.onclick=()=>{go(b.dataset.tab);closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
-function toggleKnown(i){state.known=state.known.includes(i)?state.known.filter(x=>x!==i):[...state.known,i];save();renderList();renderReview()}
+function toggleKnown(i){recordStudyDay();state.known=state.known.includes(i)?state.known.filter(x=>x!==i):[...state.known,i];save();renderList();renderReview()}
 function renderList(){
  let term=$('search').value.toLowerCase(),level=$('listLevel').value;
  $('wordList').innerHTML=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term)).map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])}</h3><span class="pill">${esc(w[5])} · ${state.known.includes(i)?'覚えた':'未習得'}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join('')||'<div class="empty">該当する単語がありません。</div>';
@@ -130,7 +174,7 @@ function renderQuestion(){
 $('submit').onclick=()=>{
  let idx=session.pool[session.pos],w=WORDS[idx];
  if(!session.done){
-  let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++}else{session.missed.push(idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
+  recordStudyDay();let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++}else{session.missed.push(idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
   session.done=true;save();
   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});
   $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])} — ${esc(w[1])}</b> <span class="pill">${esc(w[5])}</span><br><span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
