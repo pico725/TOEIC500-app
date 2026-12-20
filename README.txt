@@ -1,14 +1,27 @@
-TOEIC 500 Vocabulary - iPhoneホーム画面アプリ
+TOEIC 1,000 Words — Re-selected edition
 
-内容:
-- 50語の単語一覧、意味、カタカナ読み、例文と日本語訳
-- 英語→日本語 / 日本語→英語の4択テスト
-- 正解数、正答率、覚えた単語、間違えた単語の記録
-- ブラウザ内保存（同じiPhone・同じブラウザで保持）
-- PWA形式、ホーム画面追加後は単独アプリ風に起動、キャッシュ後はオフライン利用可能
+Level distribution:
+- Basic (基礎): 400 words
+- Frequent (頻出): 300 words
+- Essential (必須): 200 words
+- Advanced (発展): 100 words
 
-重要:
-iPhoneでホーム画面に追加するには、HTTPSで公開されたURLが必要です。
-このZIPをHTTPS対応の静的ホスティング（例: GitHub Pages等）に配置してください。
-公開URLをSafariで開き、共有ボタン →「ホーム画面に追加」→「開くときにフルスクリーンで表示」を有効（表示される場合）→「追加」。
-ZIPをダウンロードしただけではホーム画面アプリとしてインストールできません。
+Features:
+- Vocabulary list with level filter and search
+- English/Japanese meanings, approximate katakana reading, example sentence and Japanese translation
+- English-to-Japanese and Japanese-to-English four-choice quiz
+- Quiz can be limited to a selected level
+- Known-word tracking and incorrect-answer review
+- Local browser storage; no account, password, ads, analytics, or external API
+
+Selection policy:
+The vocabulary was reselected from TOEIC-oriented everyday and workplace vocabulary candidates. Levels are an original study-design classification, not official TOEIC score bands or an ETS ranking. Official IIBC materials identify frequent TOEIC vocabulary and common business/life contexts; this app uses those contexts as guidance, but does not reproduce official test questions or official vocabulary lists.
+
+iPhone setup:
+1. Upload the files in this ZIP to an HTTPS-hosted website.
+2. Open the HTTPS URL in Safari on iPhone.
+3. Tap Share, then Add to Home Screen.
+
+Data:
+This is a PWA, not a native App Store app. Learning data is stored in localStorage in this browser and is not encrypted or cloud-synced. Clearing website data may erase it. The rebuilt app uses a new storage key, so previous app progress is not imported; the previous saved data is left untouched in browser storage.
+Katakana is only an approximate pronunciation aid. Example sentences are original study examples and are not quotations from TOEIC tests.

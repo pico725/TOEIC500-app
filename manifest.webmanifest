@@ -1,6 +1,6 @@
 {
-  "name": "TOEIC 500 Vocabulary",
-  "short_name": "TOEIC 500",
+  "name": "TOEIC 1000 Words",
+  "short_name": "TOEIC 1000",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f3f6fa",
