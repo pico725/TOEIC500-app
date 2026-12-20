@@ -108,6 +108,7 @@
  <div class="quiz-actions"><button class="btn" id="quizUnlearnedBtn">未学習 1,000問</button><button class="btn" id="quizReviewBtn">復習 0問</button><button class="btn" id="quizKnownBtn">習得済み 0問</button></div>
 </div>
 <label class="muted" for="quizCount">出題数</label><select id="quizCount"><option value="10">10問</option><option value="20" selected>20問</option><option value="50">50問</option></select>
+<label class="muted" for="statusQuizOrder">復習・習得済みの出題順</label><select id="statusQuizOrder"><option value="ordered">単語一覧の順番</option><option value="random">ランダム</option></select>
 <label class="muted" for="direction">出題方向</label><select id="direction"><option value="en-ja">英語 → 日本語</option><option value="ja-en">日本語 → 英語</option></select>
 
 </div>
@@ -190,6 +191,15 @@ function quizPoolStatus(level){
 }
 function updateQuizDashboard(){
  const level=$('quizLevel')?.value||'all',p=quizPoolStatus(level),total=p.ids.length,known=p.known.length,review=p.review.length,unlearned=p.unlearned.length;
+ const maxByLevel={all:1000,'基礎':400,'頻出':300,'必須':200,'発展':100};
+ const maxCount=maxByLevel[level]||1000;
+ const countSelect=$('quizCount');
+ if(countSelect){
+   const previous=countSelect.value;
+   countSelect.innerHTML=['10','20','50',String(maxCount)].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${v}">${Number(v).toLocaleString()}問</option>`).join('');
+   countSelect.value=['10','20','50'].includes(previous)?previous:String(maxCount);
+   if(!countSelect.value)countSelect.value='20';
+ }
  const pct=total?Math.round(known/total*100):0;
  $('quizKnownCount').textContent=known;$('quizReviewCount').textContent=review;$('quizUnlearnedCount').textContent=unlearned;$('quizPercent').textContent=pct;
  $('quizDonut').style.setProperty('--known-angle',(known/Math.max(total,1)*360)+'deg');
@@ -229,7 +239,8 @@ function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(
 function startQuiz(pool,mode='normal',requestedCount=null){
  go('quiz');
  if(!pool.length){alert('この条件に該当する単語がありません。');return}
- session={pool:[...pool].sort((a,b)=>a-b),pos:0,count:Math.min(requestedCount||+$('quizCount').value||10,pool.length),selected:null,done:false,direction:$('direction').value,mode,correct:0,missed:[]};
+ const orderedPool=[...pool].sort((a,b)=>a-b);const selectedOrder=(mode==='wrong'||mode==='mastered')?($('statusQuizOrder')?.value||'ordered'):'ordered';const finalPool=selectedOrder==='random'?shuffle(orderedPool):orderedPool;
+ session={pool:finalPool,pos:0,count:Math.min(requestedCount||+$('quizCount').value||10,pool.length),selected:null,done:false,direction:$('direction').value,mode,correct:0,missed:[]};
  $('quizSetup').classList.add('hidden');$('quizFinish').classList.add('hidden');$('quizPlay').classList.remove('hidden');renderQuestion();
 }
 
