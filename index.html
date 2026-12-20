@@ -58,7 +58,7 @@
 .quiz-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center;margin:8px 0 18px}
 .quiz-counts b{display:block;font-size:27px;font-weight:500;color:#222}.quiz-counts span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
 .quiz-counts .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-.quiz-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quiz-actions .btn{margin:0;padding:15px 8px}
+.quiz-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quiz-actions .btn{margin:0;padding:15px 8px}.quiz-actions .btn:nth-child(3){grid-column:1 / -1}
 #listPagination button:disabled{opacity:.35}
 </style></head><body>
 <header class="top"><div class="topbar"><button class="hamburger" id="menuOpen" aria-label="メニューを開く">☰</button><div><small>VOCABULARY TRAINING</small><h1>TOEIC 1,000 Words</h1></div></div></header>
@@ -105,11 +105,11 @@
   <div><b id="quizReviewCount">0</b><span><i class="dot" style="background:#f04455"></i>要復習</span></div>
   <div><b id="quizUnlearnedCount">1000</b><span><i class="dot" style="background:#dedee4"></i>未学習</span></div>
  </div>
- <div class="quiz-actions"><button class="btn" id="quizUnlearnedBtn">未学習 1,000問</button><button class="btn" id="quizReviewBtn">復習 0問</button></div>
+ <div class="quiz-actions"><button class="btn" id="quizUnlearnedBtn">未学習 1,000問</button><button class="btn" id="quizReviewBtn">復習 0問</button><button class="btn" id="quizKnownBtn">習得済み 0問</button></div>
 </div>
 <label class="muted" for="quizCount">出題数</label><select id="quizCount"><option value="10">10問</option><option value="20" selected>20問</option><option value="50">50問</option></select>
 <label class="muted" for="direction">出題方向</label><select id="direction"><option value="en-ja">英語 → 日本語</option><option value="ja-en">日本語 → 英語</option></select>
-<button class="btn secondary" id="startQuiz">選択レベルからテストを開始</button>
+
 </div>
 <div id="quizPlay" class="hidden">
 <div class="row"><b id="quizLabel">基礎テスト</b><span class="pill" id="qnum">問題 1 / 10</span></div>
@@ -194,8 +194,8 @@ function updateQuizDashboard(){
  $('quizKnownCount').textContent=known;$('quizReviewCount').textContent=review;$('quizUnlearnedCount').textContent=unlearned;$('quizPercent').textContent=pct;
  $('quizDonut').style.setProperty('--known-angle',(known/Math.max(total,1)*360)+'deg');
  $('quizDonut').style.setProperty('--review-angle',((known+review)/Math.max(total,1)*360)+'deg');
- $('quizUnlearnedBtn').textContent=`未学習 ${unlearned.toLocaleString()}問`;$('quizReviewBtn').textContent=`復習 ${review.toLocaleString()}問`;
- $('quizUnlearnedBtn').disabled=!unlearned;$('quizReviewBtn').disabled=!review;
+ $('quizUnlearnedBtn').textContent=`未学習 ${unlearned.toLocaleString()}問`;$('quizReviewBtn').textContent=`復習 ${review.toLocaleString()}問`;$('quizKnownBtn').textContent=`習得済み ${known.toLocaleString()}問`;
+ $('quizUnlearnedBtn').disabled=!unlearned;$('quizReviewBtn').disabled=!review;$('quizKnownBtn').disabled=!known;
 }
 function go(tabName){state.currentTab=tabName;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}document.querySelectorAll('.drawer-link').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabName));['home','list','quiz'].forEach(x=>$(x).classList.toggle('hidden',x!==tabName));if(tabName==='list')renderList();if(tabName==='quiz')showQuizSetup()}
 function closeDrawer(){$('drawer').classList.remove('open');$('drawerBackdrop').classList.remove('open')}
@@ -232,14 +232,15 @@ function startQuiz(pool,mode='normal',requestedCount=null){
  session={pool:[...pool].sort((a,b)=>a-b),pos:0,count:Math.min(requestedCount||+$('quizCount').value||10,pool.length),selected:null,done:false,direction:$('direction').value,mode,correct:0,missed:[]};
  $('quizSetup').classList.add('hidden');$('quizFinish').classList.add('hidden');$('quizPlay').classList.remove('hidden');renderQuestion();
 }
-$('startQuiz').onclick=()=>{let level=$('quizLevel').value;let pool=WORDS.map((w,i)=>i).filter(i=>level==='all'||WORDS[i][5]===level);startQuiz(pool)};
+
 $('quizLevel').onchange=updateQuizDashboard;
 $('quizUnlearnedBtn').onclick=()=>{const p=quizPoolStatus($('quizLevel').value).unlearned;startQuiz(p,'unlearned',Math.min(+$('quizCount').value||20,p.length))};
 $('quizReviewBtn').onclick=()=>{const p=quizPoolStatus($('quizLevel').value).review;startQuiz(p,'wrong',Math.min(+$('quizCount').value||20,p.length))};
+$('quizKnownBtn').onclick=()=>{const p=quizPoolStatus($('quizLevel').value).known;startQuiz(p,'mastered',Math.min(+$('quizCount').value||20,p.length))};
 function renderQuestion(){
  let idx=session.pool[session.pos],w=WORDS[idx],dir=session.direction;
  session.selected=null;session.done=false;
- $('quizLabel').textContent=session.mode==='normal'?`${$('quizLevel').value==='all'?'全レベル':$('quizLevel').value}テスト`:'復習テスト';
+ $('quizLabel').textContent=session.mode==='normal'?`${$('quizLevel').value==='all'?'全レベル':$('quizLevel').value}テスト`:session.mode==='mastered'?'習得済み単語テスト':'復習テスト';
  $('qnum').textContent=`問題 ${session.pos+1} / ${session.count}`;
  $('quizProgress').style.width=(session.pos/session.count*100)+'%';
  $('qprompt').textContent=dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。';
