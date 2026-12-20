@@ -1,40 +1,24 @@
-TOEIC 1,000 Words — Updated vocabulary edition
+TOEIC 1,000 Words — 旧ハンバーガーメニュー復元版
 
-Included files:
-- index.html
-- sw.js
-- manifest.webmanifest
-- icon-192.png
-- icon-512.png
+内容
+- 以前のハンバーガーメニュー型の画面構成をベースに復元
+- 品質テスト修正版の1,000語を収録
+- 各単語に日本語の意味、カタカナ近似、米音IPA、英語例文、日本語訳を収録
+- 基礎400語・頻出300語・必須200語・発展100語
+- 単語一覧、レベル別4択テスト、復習、学習進捗を維持
 
-Vocabulary dataset:
-- 1,000 words from the quality-test workbook, in the workbook's No.1–1000 order.
-- Meaning, learner katakana, American-English IPA, original English example, Japanese translation, and level.
-- Levels: 基礎400 / 頻出300 / 必須200 / 発展100.
+学習履歴
+- 旧アプリの localStorage キー toeic1000_rebuilt を読み込み
+- 旧単語番号を単語の綴りで照合し、新しい1,000語データ内の番号へ移行
+- 新リストにない単語の履歴は移行されません
+- 履歴は同じブラウザ内に保存され、クラウド同期ではありません
 
-App functions retained:
-- Home and learning progress
-- Searchable vocabulary list and level filters
-- Four-choice quizzes (English-to-Japanese / Japanese-to-English)
-- 10/20/50-question settings
-- Known-word tracking, wrong-answer history, and review
-- Local browser storage
+更新方法
+1. ZIPを展開
+2. GitHub Pagesの既存リポジトリ内のファイルを置き換え
+3. mainブランチへコミット
+4. Safariで既存URLを再読み込み。必要ならホーム画面のアプリを終了して再起動
 
-Progress migration:
-- The existing localStorage key toeic1000_rebuilt is retained.
-- On first launch after update, old index-based known/wrong entries are matched by English headword to the new list.
-- Only matching words can be carried over; words absent from the new list cannot be mapped. Score and answered totals are retained.
-- Progress remains local to the same browser/device and is not cloud-synced.
-
-Deploy:
-1. Extract this ZIP.
-2. Replace the five app files in the existing GitHub Pages repository root.
-3. Commit/push to the main branch with /(root) as the Pages source.
-4. Open the same Pages URL in Safari and refresh. If an older cached screen remains, close the app/browser tab and reopen the URL after the service-worker update.
-5. Do not clear Safari website data if you want to preserve local learning progress.
-
-Notes:
-- This is a PWA, not a native App Store app.
-- Katakana is an approximate learning aid; IPA is shown as a pronunciation reference.
-- The list is an independently selected study list, not an official ETS list or frequency ranking.
-- Quality-test workbook fixes are reflected in the app. This does not mean every pronunciation or katakana entry has undergone native-speaker audio review.
+注意
+- カタカナは英語音声の近似表記です。正確な発音はIPAや音声辞書で確認してください。
+- このZIPはファイル更新用です。GitHubへの公開操作は含みません。
