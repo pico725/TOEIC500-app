@@ -100,7 +100,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function toggleKnown(i){state.known=state.known.includes(i)?state.known.filter(x=>x!==i):[...state.known,i];save();renderList();renderReview()}
 function renderList(){
  let term=$('search').value.toLowerCase(),level=$('listLevel').value;
- $('wordList').innerHTML=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term)).map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])}</h3><span class="pill">${esc(w[5])} · ${state.known.includes(i)?'覚えた':'未習得'}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])} <span class="muted">/ ${esc(w[6])} /（米音IPA）</span></div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join('')||'<div class="empty">該当する単語がありません。</div>';
+ $('wordList').innerHTML=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term)).map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])}</h3><span class="pill">${esc(w[5])} · ${state.known.includes(i)?'覚えた':'未習得'}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join('')||'<div class="empty">該当する単語がありません。</div>';
 }
 $('search').addEventListener('input',renderList);$('listLevel').onchange=renderList;
 
@@ -120,7 +120,7 @@ function renderQuestion(){
  $('qnum').textContent=`問題 ${session.pos+1} / ${session.count}`;
  $('quizProgress').style.width=(session.pos/session.count*100)+'%';
  $('qprompt').textContent=dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。';
- $('qword').textContent=w[dir==='en-ja'?0:1];$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}　/ ${w[6]} /（米音IPA）`:'';
+ $('qword').textContent=w[dir==='en-ja'?0:1];$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
  $('feedback').innerHTML='';$('submit').textContent='回答する';$('submit').disabled=true;
  let distractors=shuffle(WORDS.map((x,i)=>i).filter(i=>i!==idx)).slice(0,3);
  let options=shuffle([idx,...distractors]);
@@ -133,7 +133,7 @@ $('submit').onclick=()=>{
   let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++}else{session.missed.push(idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
   session.done=true;save();
   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});
-  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])} — ${esc(w[1])}</b> <span class="pill">${esc(w[5])}</span><br><span class="muted">読み方：${esc(w[2])}　/ ${esc(w[6])} /（米音IPA）</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
+  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])} — ${esc(w[1])}</b> <span class="pill">${esc(w[5])}</span><br><span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
   $('submit').textContent=session.pos+1>=session.count?'結果を見る':'次の問題へ';
  }else{
   session.pos++;
@@ -155,7 +155,7 @@ function renderReview(){
  $('wrongBadge').textContent=wrong.length+'語';$('unlearnedBadge').textContent=unlearned.length+'語';
  $('wrongCount').textContent=state.wrong.length;$('unlearnedCount').textContent=WORDS.length-state.known.length;$('reviewKnownCount').textContent=state.known.length;
  let display=WORDS.map((w,i)=>({w,i})).filter(x=>( $('reviewLevel').value==='all'||x.w[5]===$('reviewLevel').value)&&(state.wrong.includes(x.i)||!state.known.includes(x.i)));
- $('reviewList').innerHTML=display.length?display.map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])} — ${esc(w[1])}</h3><span class="pill">${state.wrong.includes(i)?'間違えた':'未習得'} · ${esc(w[5])}</span></div><div class="muted">読み方：${esc(w[2])} <span class="muted">/ ${esc(w[6])} /（米音IPA）</span></div><div class="example">${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join(''):'<div class="empty">この条件の復習単語はありません。</div>';
+ $('reviewList').innerHTML=display.length?display.map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])} — ${esc(w[1])}</h3><span class="pill">${state.wrong.includes(i)?'間違えた':'未習得'} · ${esc(w[5])}</span></div><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join(''):'<div class="empty">この条件の復習単語はありません。</div>';
 }
 $('reviewLevel').onchange=renderReview;
 $('reviewWrongBtn').onclick=()=>{let p=reviewPool('wrong');startQuiz(p,'wrong',Math.min(+$('quizCount').value||20,p.length))};
