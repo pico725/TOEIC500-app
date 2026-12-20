@@ -84,11 +84,6 @@
  <div style="display:flex;align-items:baseline;gap:5px;margin:15px 0 10px"><strong id="homeProgressNumber" style="font-size:34px;color:var(--navy)">0</strong><span class="muted">/ 1,000語 習得</span></div>
  <div class="progress" style="height:11px"><i id="homeProgressBar" style="width:0%"></i></div>
  <p class="muted" style="margin:10px 0 0">「覚えた単語」に登録した単語の進捗です。</p>
- <div class="home-encourage" id="homeEncourage">まずは今日、5語覚えることから始めましょう。</div>
-</div>
-<div class="continue-card">
- <div class="row"><div><b>前回の続きから</b><div class="muted" id="continueDescription">単語一覧の続きから再開できます</div></div><span class="continue-mark">▶</span></div>
- <button class="btn" id="continueLearning">続きから学習する</button>
 </div>
 <div class="level-progress-card">
  <b>レベル別の習得状況</b>
@@ -98,10 +93,6 @@
 
 <section id="list" class="hidden">
 <h2 class="section-title">単語一覧</h2>
-<div class="list-resume" id="listResume">
- <div><b id="listResumeTitle">学習を続ける</b><div class="muted" id="listResumeSub">前回の続きから再開できます</div></div>
- <button class="btn secondary" id="listResumeButton">続きへ</button>
-</div>
 <select id="listLevel"><option value="all">すべてのレベル</option><option>基礎</option><option>頻出</option><option>必須</option><option>発展</option></select>
 <input id="search" placeholder="英単語・日本語で検索"><div id="wordList"></div><div class="row" id="listPagination" style="gap:8px;margin:14px 0"><button class="btn secondary" id="listPrev" style="margin:0;width:32%">前へ</button><span class="muted" id="listPageLabel" style="text-align:center;flex:1">1 / 100</span><button class="btn secondary" id="listNext" style="margin:0;width:32%">次へ</button></div>
 </section>
@@ -172,7 +163,8 @@ if(!state.vocabularyOrderV3){
 state.wrong=[...new Set((state.wrong||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<WORDS.length))];
 state.known=[...new Set((state.known||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<WORDS.length&&!state.wrong.includes(i)))];
 try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}
-let session={pool:[],pos:0,count:10,selected:null,done:false,direction:"en-ja",mode:"normal"};let listPage=1;const LIST_PAGE_SIZE=10;
+let session={pool:[],pos:0,count:10,selected:null,done:false,direction:"en-ja",mode:"normal"};let listPage=Math.max(1,Number(state.listPage)||1);const LIST_PAGE_SIZE=10;
+if(state.listLevel) $('listLevel').value=state.listLevel;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function localDateKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function recordStudyDay(){
@@ -189,15 +181,8 @@ function stats(){
  $('score').textContent=state.score;$('known').textContent=state.known.length;$('total').textContent=WORDS.length;
  $('homeProgressNumber').textContent=state.known.length.toLocaleString();$('homePercent').textContent=Math.round(state.known.length/WORDS.length*100)+'%';$('homeProgressBar').style.width=(state.known.length/WORDS.length*100)+'%';
  $('homeStreak').textContent=state.streakDays||0;
- const pct=Math.round(state.known.length/WORDS.length*100);
- $('homeEncourage').textContent=pct===100?'🎉 1,000語達成！素晴らしい継続力です。':pct>=50?'✨ 半分を突破！この調子でゴールを目指しましょう。':pct>=20?'👏 着実に前進中。毎日の積み重ねが力になります。':state.known.length>0?'🌱 いいスタートです。次の5語を覚えてみましょう。':'🌱 まずは今日、5語覚えることから始めましょう。';
  const levels=['基礎','頻出','必須','発展'];
  $('levelProgressList').innerHTML=levels.map(lv=>{const total=WORDS.filter(w=>w[5]===lv).length;const done=WORDS.reduce((n,w,i)=>n+(w[5]===lv&&state.known.includes(i)?1:0),0);const p=total?Math.round(done/total*100):0;return `<div class="level-progress-row"><div class="level-progress-meta"><b>${lv}</b><span>${done} / ${total}語 · ${p}%</span></div><div class="progress"><i style="width:${p}%"></i></div></div>`}).join('');
- const pos=state.listPosition||{level:'基礎',index:-1};const next=WORDS.findIndex((w,i)=>w[5]===pos.level&&i>pos.index);
- const resumeWord=next>=0?WORDS[next]:WORDS.find(w=>w[5]===pos.level);
- $('continueDescription').textContent=resumeWord?`${pos.level} · 次は ${resumeWord[0]}`:'単語一覧から学習を始めましょう';
- $('listResumeTitle').textContent=resumeWord?`次の単語：${resumeWord[0]}`:'学習を始める';
- $('listResumeSub').textContent=resumeWord?`${pos.level}レベル · No.${next+1}`:'前回の続きから再開できます';
  updateQuizDashboard();
 }
 function quizPoolStatus(level){
@@ -216,7 +201,7 @@ function updateQuizDashboard(){
  $('quizUnlearnedBtn').textContent=`未学習 ${unlearned.toLocaleString()}問`;$('quizReviewBtn').textContent=`復習 ${review.toLocaleString()}問`;
  $('quizUnlearnedBtn').disabled=!unlearned;$('quizReviewBtn').disabled=!review;
 }
-function go(tabName){document.querySelectorAll('.drawer-link').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabName));['home','list','quiz'].forEach(x=>$(x).classList.toggle('hidden',x!==tabName));if(tabName==='list')renderList();if(tabName==='quiz')showQuizSetup()}
+function go(tabName){state.currentTab=tabName;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}document.querySelectorAll('.drawer-link').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabName));['home','list','quiz'].forEach(x=>$(x).classList.toggle('hidden',x!==tabName));if(tabName==='list')renderList();if(tabName==='quiz')showQuizSetup()}
 function closeDrawer(){$('drawer').classList.remove('open');$('drawerBackdrop').classList.remove('open')}
 function openDrawer(){$('drawer').classList.add('open');$('drawerBackdrop').classList.add('open')}
 $('menuOpen').onclick=openDrawer;$('menuClose').onclick=closeDrawer;$('drawerBackdrop').onclick=closeDrawer;
@@ -226,7 +211,7 @@ function toggleKnown(i){recordStudyDay();state.listPosition={level:WORDS[i][5],i
 function renderList(){
  let term=$('search').value.toLowerCase(),level=$('listLevel').value;
  const items=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term));
- const pageCount=Math.max(1,Math.ceil(items.length/LIST_PAGE_SIZE));listPage=Math.min(Math.max(1,listPage),pageCount);
+ const pageCount=Math.max(1,Math.ceil(items.length/LIST_PAGE_SIZE));listPage=Math.min(Math.max(1,listPage),pageCount);state.listPage=listPage;state.listLevel=level;
  const pageItems=items.slice((listPage-1)*LIST_PAGE_SIZE,listPage*LIST_PAGE_SIZE);
  $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i),review=state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3><span class="word-status ${learned?'learned':review?'review':''}">${learned?'✓ 習得済':review?'要復習':'未学習'} · ${esc(w[5])}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${learned?'未習得に戻す':'覚えた単語に登録'}</button></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
  $('listPageLabel').textContent=`${listPage} / ${pageCount}ページ · ${items.length}語`;$('listPrev').disabled=listPage<=1;$('listNext').disabled=listPage>=pageCount;
@@ -238,29 +223,11 @@ function renderList(){
   },{threshold:0.6});
   document.querySelectorAll('.word[data-word-index]').forEach(el=>window.wordObserver.observe(el));
  }
- updateListResume();
 }
-$('listPrev').onclick=()=>{if(listPage>1){listPage--;renderList();window.scrollTo({top:0,behavior:'smooth'})}};
-$('listNext').onclick=()=>{listPage++;renderList();window.scrollTo({top:0,behavior:'smooth'})};
-function updateListResume(){
- const pos=state.listPosition||{level:'基礎',index:-1};
- const next=WORDS.findIndex((w,i)=>w[5]===pos.level&&i>pos.index);
- const target=next>=0?WORDS[next]:WORDS.find(w=>w[5]===pos.level);
- $('listResumeTitle').textContent=target?`次の単語：${target[0]}`:'学習を始める';
- $('listResumeSub').textContent=target?`${pos.level}レベル · No.${next+1}`:'前回の続きから再開できます';
-}
-function resumeList(){
- const pos=state.listPosition||{level:'基礎',index:-1};
- const next=WORDS.findIndex((w,i)=>w[5]===pos.level&&i>pos.index);
- const idx=next>=0?next:WORDS.findIndex(w=>w[5]===pos.level);
- if(idx<0){go('list');return}
- $('search').value='';$('listLevel').value=pos.level;const levelItems=WORDS.map((w,i)=>i).filter(i=>WORDS[i][5]===pos.level);const at=levelItems.indexOf(idx);listPage=Math.max(1,Math.floor(Math.max(at,0)/LIST_PAGE_SIZE)+1);go('list');
- requestAnimationFrame(()=>{const el=$('word-'+idx);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});});
-}
-$('continueLearning').onclick=resumeList;
-$('listResumeButton').onclick=resumeList;
+$('listPrev').onclick=()=>{if(listPage>1){listPage--;state.listPage=listPage;state.listLevel=$('listLevel').value;save();renderList();window.scrollTo({top:0,behavior:'smooth'})}};
+$('listNext').onclick=()=>{listPage++;state.listPage=listPage;state.listLevel=$('listLevel').value;save();renderList();window.scrollTo({top:0,behavior:'smooth'})};
 
-$('search').addEventListener('input',()=>{listPage=1;renderList()});$('listLevel').onchange=()=>{listPage=1;renderList()};
+$('search').addEventListener('input',()=>{listPage=1;state.listPage=1;renderList()});$('listLevel').onchange=()=>{listPage=1;state.listPage=1;state.listLevel=$('listLevel').value;save();renderList()};
 
 function showQuizSetup(){$('quizSetup').classList.remove('hidden');$('quizPlay').classList.add('hidden');$('quizFinish').classList.add('hidden')}
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
@@ -308,5 +275,7 @@ function finishQuiz(){
  $('quizFinish').innerHTML=`<div class="panel"><h2>テスト終了</h2><p>出題数：${session.count}問</p><p>今回の正解：${session.correct}問</p><p>今回の間違い：${wrong.length}語</p><button class="btn" onclick="startQuiz(session.missed,'wrong',session.missed.length)" ${wrong.length?'':'disabled'}>間違えた単語をもう一度テスト</button><button class="btn secondary" onclick="showQuizSetup()">テスト画面に戻る</button></div>`;
 }
 stats();renderList();showQuizSetup();
+const initialTab=['home','list','quiz'].includes(state.currentTab)?state.currentTab:'home';
+if(initialTab!=='home'){document.querySelectorAll('.drawer-link').forEach(b=>b.classList.toggle('active',b.dataset.tab===initialTab));['home','list','quiz'].forEach(x=>$(x).classList.toggle('hidden',x!==initialTab));if(initialTab==='quiz')showQuizSetup();}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
 </script></body></html>
