@@ -51,6 +51,18 @@
 .word.is-learned{border-color:#b9d9ca;background:#fbfefc}
 .word-status{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf1f5;color:#596779;white-space:nowrap}
 .word-status.learned{background:#e5f4ec;color:#167348}
+.word-status.review{background:#fde8e8;color:#b42318}
+.word-status.review{background:#fde8e8;color:#b42318}
+.quiz-dashboard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.quiz-dashboard select{margin:7px 0 12px}
+.donut-wrap{display:grid;place-items:center;padding:20px 0 24px}
+.donut{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#13c99b 0deg,#13c99b var(--known-angle),#f04455 var(--known-angle),#f04455 var(--review-angle),#dedee4 var(--review-angle),#dedee4 360deg);position:relative}
+.donut:before{content:'';position:absolute;inset:13%;background:#fff;border-radius:50%}
+.donut-center{position:relative;text-align:center;font-size:42px;color:#222}.donut-center small{font-size:20px}
+.quiz-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center;margin:8px 0 18px}
+.quiz-counts b{display:block;font-size:27px;font-weight:500;color:#222}.quiz-counts span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.quiz-counts .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.quiz-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quiz-actions .btn{margin:0;padding:15px 8px}
 </style></head><body>
 <header class="top"><div class="topbar"><button class="hamburger" id="menuOpen" aria-label="メニューを開く">☰</button><div><small>VOCABULARY TRAINING</small><h1>TOEIC 1,000 Words</h1></div></div></header>
 <div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="drawer" id="drawer" aria-label="メインメニュー"><div class="drawer-head"><span>メニュー</span><button class="drawer-close" id="menuClose" aria-label="閉じる">×</button></div><button class="drawer-link active" data-tab="home">ホーム</button><button class="drawer-link" data-tab="list">単語一覧</button><button class="drawer-link" data-tab="quiz">単語テスト</button><button class="drawer-link" data-tab="review">復習</button><div class="drawer-note">TOEIC 1,000 Words</div></aside>
@@ -96,10 +108,20 @@
 <section id="quiz" class="hidden">
 <h2 class="section-title">単語テスト</h2>
 <div id="quizSetup">
-<label class="muted" for="quizLevel">出題レベル</label><select id="quizLevel"><option value="all">すべてのレベル</option><option>基礎</option><option>頻出</option><option>必須</option><option>発展</option></select>
+<div class="quiz-dashboard">
+ <label class="muted" for="quizLevel">学習レベル</label>
+ <select id="quizLevel"><option value="all">すべてのレベル</option><option>基礎</option><option>頻出</option><option>必須</option><option>発展</option></select>
+ <div class="donut-wrap"><div class="donut" id="quizDonut" style="--known-angle:0deg;--review-angle:0deg"><div class="donut-center"><span id="quizPercent">0</span><small>%</small></div></div></div>
+ <div class="quiz-counts">
+  <div><b id="quizKnownCount">0</b><span><i class="dot" style="background:#13c99b"></i>習得済</span></div>
+  <div><b id="quizReviewCount">0</b><span><i class="dot" style="background:#f04455"></i>要復習</span></div>
+  <div><b id="quizUnlearnedCount">1000</b><span><i class="dot" style="background:#dedee4"></i>未学習</span></div>
+ </div>
+ <div class="quiz-actions"><button class="btn" id="quizUnlearnedBtn">未学習 1,000問</button><button class="btn" id="quizReviewBtn">復習 0問</button></div>
+</div>
 <label class="muted" for="quizCount">出題数</label><select id="quizCount"><option value="10">10問</option><option value="20" selected>20問</option><option value="50">50問</option></select>
 <label class="muted" for="direction">出題方向</label><select id="direction"><option value="en-ja">英語 → 日本語</option><option value="ja-en">日本語 → 英語</option></select>
-<button class="btn" id="startQuiz">テストを開始する</button>
+<button class="btn secondary" id="startQuiz">選択レベルからテストを開始</button>
 </div>
 <div id="quizPlay" class="hidden">
 <div class="row"><b id="quizLabel">基礎テスト</b><span class="pill" id="qnum">問題 1 / 10</span></div>
@@ -154,6 +176,9 @@ if(!state.vocabularyOrderV3){
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}
 }
 
+state.wrong=[...new Set((state.wrong||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<WORDS.length))];
+state.known=[...new Set((state.known||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<WORDS.length&&!state.wrong.includes(i)))];
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}
 let session={pool:[],pos:0,count:10,selected:null,done:false,direction:"en-ja",mode:"normal"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function localDateKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -180,7 +205,23 @@ function stats(){
  $('continueDescription').textContent=resumeWord?`${pos.level} · 次は ${resumeWord[0]}`:'単語一覧から学習を始めましょう';
  $('listResumeTitle').textContent=resumeWord?`次の単語：${resumeWord[0]}`:'学習を始める';
  $('listResumeSub').textContent=resumeWord?`${pos.level}レベル · No.${next+1}`:'前回の続きから再開できます';
- $('wrongCount').textContent=state.wrong.length;$('unlearnedCount').textContent=WORDS.length-state.known.length;$('reviewKnownCount').textContent=state.known.length;
+ $('wrongCount').textContent=state.wrong.length;$('unlearnedCount').textContent=WORDS.length-state.known.length-state.wrong.length;$('reviewKnownCount').textContent=state.known.length;updateQuizDashboard();
+}
+function quizPoolStatus(level){
+ const ids=WORDS.map((w,i)=>i).filter(i=>level==='all'||WORDS[i][5]===level);
+ const known=ids.filter(i=>state.known.includes(i)&&!state.wrong.includes(i));
+ const review=ids.filter(i=>state.wrong.includes(i));
+ const unlearned=ids.filter(i=>!state.known.includes(i)&&!state.wrong.includes(i));
+ return {ids,known,review,unlearned};
+}
+function updateQuizDashboard(){
+ const level=$('quizLevel')?.value||'all',p=quizPoolStatus(level),total=p.ids.length,known=p.known.length,review=p.review.length,unlearned=p.unlearned.length;
+ const pct=total?Math.round(known/total*100):0;
+ $('quizKnownCount').textContent=known;$('quizReviewCount').textContent=review;$('quizUnlearnedCount').textContent=unlearned;$('quizPercent').textContent=pct;
+ $('quizDonut').style.setProperty('--known-angle',(known/Math.max(total,1)*360)+'deg');
+ $('quizDonut').style.setProperty('--review-angle',((known+review)/Math.max(total,1)*360)+'deg');
+ $('quizUnlearnedBtn').textContent=`未学習 ${unlearned.toLocaleString()}問`;$('quizReviewBtn').textContent=`復習 ${review.toLocaleString()}問`;
+ $('quizUnlearnedBtn').disabled=!unlearned;$('quizReviewBtn').disabled=!review;
 }
 function go(tabName){document.querySelectorAll('.drawer-link').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabName));['home','list','quiz','review'].forEach(x=>$(x).classList.toggle('hidden',x!==tabName));if(tabName==='list')renderList();if(tabName==='review')renderReview();if(tabName==='quiz')showQuizSetup()}
 function closeDrawer(){$('drawer').classList.remove('open');$('drawerBackdrop').classList.remove('open')}
@@ -188,11 +229,11 @@ function openDrawer(){$('drawer').classList.add('open');$('drawerBackdrop').clas
 $('menuOpen').onclick=openDrawer;$('menuClose').onclick=closeDrawer;$('drawerBackdrop').onclick=closeDrawer;
 document.querySelectorAll('.drawer-link').forEach(b=>b.onclick=()=>{go(b.dataset.tab);closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
-function toggleKnown(i){recordStudyDay();state.listPosition={level:WORDS[i][5],index:i};state.known=state.known.includes(i)?state.known.filter(x=>x!==i):[...state.known,i];save();renderList();renderReview()}
+function toggleKnown(i){recordStudyDay();state.listPosition={level:WORDS[i][5],index:i};if(state.known.includes(i)){state.known=state.known.filter(x=>x!==i)}else{state.known=[...new Set([...state.known,i])];state.wrong=state.wrong.filter(x=>x!==i)}save();renderList();renderReview()}
 function renderList(){
  let term=$('search').value.toLowerCase(),level=$('listLevel').value;
  const items=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term));
- $('wordList').innerHTML=items.map(({w,i})=>{const learned=state.known.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3><span class="word-status ${learned?'learned':''}">${learned?'✓ 覚えた':'未習得'} · ${esc(w[5])}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${learned?'未習得に戻す':'覚えた単語に登録'}</button></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
+ $('wordList').innerHTML=items.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i),review=state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3><span class="word-status ${learned?'learned':review?'review':''}">${learned?'✓ 習得済':review?'要復習':'未学習'} · ${esc(w[5])}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${learned?'未習得に戻す':'覚えた単語に登録'}</button></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
  if(window.wordObserver)window.wordObserver.disconnect();
  if('IntersectionObserver' in window && !$('search').value){
   window.wordObserver=new IntersectionObserver(entries=>{
@@ -232,6 +273,9 @@ function startQuiz(pool,mode='normal',requestedCount=null){
  $('quizSetup').classList.add('hidden');$('quizFinish').classList.add('hidden');$('quizPlay').classList.remove('hidden');renderQuestion();
 }
 $('startQuiz').onclick=()=>{let level=$('quizLevel').value;let pool=WORDS.map((w,i)=>i).filter(i=>level==='all'||WORDS[i][5]===level);startQuiz(pool)};
+$('quizLevel').onchange=updateQuizDashboard;
+$('quizUnlearnedBtn').onclick=()=>{const p=quizPoolStatus($('quizLevel').value).unlearned;startQuiz(p,'unlearned',Math.min(+$('quizCount').value||20,p.length))};
+$('quizReviewBtn').onclick=()=>{const p=quizPoolStatus($('quizLevel').value).review;startQuiz(p,'wrong',Math.min(+$('quizCount').value||20,p.length))};
 function renderQuestion(){
  let idx=session.pool[session.pos],w=WORDS[idx],dir=session.direction;
  session.selected=null;session.done=false;
@@ -249,7 +293,7 @@ function renderQuestion(){
 $('submit').onclick=()=>{
  let idx=session.pool[session.pos],w=WORDS[idx];
  if(!session.done){
-  recordStudyDay();let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++}else{session.missed.push(idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
+  recordStudyDay();let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++;state.known=[...new Set([...state.known,idx])];state.wrong=state.wrong.filter(x=>x!==idx)}else{session.missed.push(idx);state.known=state.known.filter(x=>x!==idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
   session.done=true;save();
   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});
   $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])} — ${esc(w[1])}</b> <span class="pill">${esc(w[5])}</span><br><span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
@@ -267,14 +311,14 @@ function finishQuiz(){
 }
 function reviewPool(kind){
  let level=$('reviewLevel').value;
- return WORDS.map((w,i)=>i).filter(i=>(level==='all'||WORDS[i][5]===level)&&(kind==='wrong'?state.wrong.includes(i):kind==='unlearned'?!state.known.includes(i):true));
+ return WORDS.map((w,i)=>i).filter(i=>(level==='all'||WORDS[i][5]===level)&&(kind==='wrong'?state.wrong.includes(i):kind==='unlearned'?!state.known.includes(i)&&!state.wrong.includes(i):true));
 }
 function renderReview(){
  let wrong=reviewPool('wrong'),unlearned=reviewPool('unlearned');
  $('wrongBadge').textContent=wrong.length+'語';$('unlearnedBadge').textContent=unlearned.length+'語';
- $('wrongCount').textContent=state.wrong.length;$('unlearnedCount').textContent=WORDS.length-state.known.length;$('reviewKnownCount').textContent=state.known.length;
- let display=WORDS.map((w,i)=>({w,i})).filter(x=>( $('reviewLevel').value==='all'||x.w[5]===$('reviewLevel').value)&&(state.wrong.includes(x.i)||!state.known.includes(x.i)));
- $('reviewList').innerHTML=display.length?display.map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])} — ${esc(w[1])}</h3><span class="pill">${state.wrong.includes(i)?'間違えた':'未習得'} · ${esc(w[5])}</span></div><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join(''):'<div class="empty">この条件の復習単語はありません。</div>';
+ $('wrongCount').textContent=state.wrong.length;$('unlearnedCount').textContent=WORDS.length-state.known.length-state.wrong.length;$('reviewKnownCount').textContent=state.known.length;updateQuizDashboard();
+ let display=WORDS.map((w,i)=>({w,i})).filter(x=>( $('reviewLevel').value==='all'||x.w[5]===$('reviewLevel').value)&&(state.wrong.includes(x.i)||(!state.known.includes(x.i)&&!state.wrong.includes(x.i))));
+ $('reviewList').innerHTML=display.length?display.map(({w,i})=>`<article class="word"><div class="row"><h3>${esc(w[0])} — ${esc(w[1])}</h3><span class="pill">${state.wrong.includes(i)?'要復習':'未学習'} · ${esc(w[5])}</span></div><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div><button class="btn secondary" onclick="toggleKnown(${i})">${state.known.includes(i)?'未習得に戻す':'覚えた単語に登録'}</button></article>`).join(''):'<div class="empty">この条件の復習単語はありません。</div>';
 }
 $('reviewLevel').onchange=renderReview;
 $('reviewWrongBtn').onclick=()=>{let p=reviewPool('wrong');startQuiz(p,'wrong',Math.min(+$('quizCount').value||20,p.length))};
