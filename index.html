@@ -49,10 +49,6 @@
 .list-resume .btn{width:auto;margin:0;white-space:nowrap;padding:10px 13px}
 .word{scroll-margin-top:18px}
 .word.is-learned{border-color:#b9d9ca;background:#fbfefc}
-.word-status{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf1f5;color:#596779;white-space:nowrap}
-.word-status.learned{background:#e5f4ec;color:#167348}
-.word-status.review{background:#fde8e8;color:#b42318}
-.word-status.review{background:#fde8e8;color:#b42318}
 .quiz-dashboard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
 .quiz-dashboard select{margin:7px 0 12px}
 .donut-wrap{display:grid;place-items:center;padding:20px 0 24px}
@@ -207,13 +203,12 @@ function openDrawer(){$('drawer').classList.add('open');$('drawerBackdrop').clas
 $('menuOpen').onclick=openDrawer;$('menuClose').onclick=closeDrawer;$('drawerBackdrop').onclick=closeDrawer;
 document.querySelectorAll('.drawer-link').forEach(b=>b.onclick=()=>{go(b.dataset.tab);closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
-function toggleKnown(i){recordStudyDay();state.listPosition={level:WORDS[i][5],index:i};if(state.known.includes(i)){state.known=state.known.filter(x=>x!==i)}else{state.known=[...new Set([...state.known,i])];state.wrong=state.wrong.filter(x=>x!==i)}save();renderList()}
 function renderList(){
  let term=$('search').value.toLowerCase(),level=$('listLevel').value;
  const items=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term));
  const pageCount=Math.max(1,Math.ceil(items.length/LIST_PAGE_SIZE));listPage=Math.min(Math.max(1,listPage),pageCount);state.listPage=listPage;state.listLevel=level;
  const pageItems=items.slice((listPage-1)*LIST_PAGE_SIZE,listPage*LIST_PAGE_SIZE);
- $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i),review=state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3><span class="word-status ${learned?'learned':review?'review':''}">${learned?'✓ 習得済':review?'要復習':'未学習'} · ${esc(w[5])}</span></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div><button class="btn secondary" onclick="toggleKnown(${i})">${learned?'未習得に戻す':'覚えた単語に登録'}</button></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
+ $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
  $('listPageLabel').textContent=`${listPage} / ${pageCount}ページ · ${items.length}語`;$('listPrev').disabled=listPage<=1;$('listNext').disabled=listPage>=pageCount;
  if(window.wordObserver)window.wordObserver.disconnect();
  if('IntersectionObserver' in window && !$('search').value){
