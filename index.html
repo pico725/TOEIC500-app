@@ -90,7 +90,7 @@
 <section id="list" class="hidden">
 <h2 class="section-title">単語一覧</h2>
 <select id="listLevel"><option value="all">すべてのレベル</option><option>基礎</option><option>頻出</option><option>必須</option><option>発展</option></select>
-<input id="search" placeholder="英単語・日本語で検索"><div id="wordList"></div><div class="row" id="listPagination" style="gap:8px;margin:14px 0"><button class="btn secondary" id="listPrev" style="margin:0;width:32%">前へ</button><span class="muted" id="listPageLabel" style="text-align:center;flex:1">1 / 100</span><button class="btn secondary" id="listNext" style="margin:0;width:32%">次へ</button></div>
+<select id="listPageSelect" aria-label="ページを選択"></select><div id="wordList"></div><div class="row" id="listPagination" style="gap:8px;margin:14px 0"><button class="btn secondary" id="listPrev" style="margin:0;width:32%">前へ</button><span class="muted" id="listPageLabel" style="text-align:center;flex:1">1 / 100</span><button class="btn secondary" id="listNext" style="margin:0;width:32%">次へ</button></div>
 </section>
 
 <section id="quiz" class="hidden">
@@ -214,14 +214,16 @@ $('menuOpen').onclick=openDrawer;$('menuClose').onclick=closeDrawer;$('drawerBac
 document.querySelectorAll('.drawer-link').forEach(b=>b.onclick=()=>{go(b.dataset.tab);closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function renderList(){
- let term=$('search').value.toLowerCase(),level=$('listLevel').value;
- const items=WORDS.map((w,i)=>({w,i})).filter(x=>(level==='all'||x.w[5]===level)&&x.w.join(' ').toLowerCase().includes(term));
+ let level=$('listLevel').value;
+ const items=WORDS.map((w,i)=>({w,i})).filter(x=>level==='all'||x.w[5]===level);
  const pageCount=Math.max(1,Math.ceil(items.length/LIST_PAGE_SIZE));listPage=Math.min(Math.max(1,listPage),pageCount);state.listPage=listPage;state.listLevel=level;
  const pageItems=items.slice((listPage-1)*LIST_PAGE_SIZE,listPage*LIST_PAGE_SIZE);
  $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
+ $('listPageSelect').innerHTML=Array.from({length:pageCount},(_,i)=>`<option value="${i+1}">${i+1}ページ目</option>`).join('');
+ $('listPageSelect').value=String(listPage);
  $('listPageLabel').textContent=`${listPage} / ${pageCount}ページ · ${items.length}語`;$('listPrev').disabled=listPage<=1;$('listNext').disabled=listPage>=pageCount;
  if(window.wordObserver)window.wordObserver.disconnect();
- if('IntersectionObserver' in window && !$('search').value){
+ if('IntersectionObserver' in window){
   window.wordObserver=new IntersectionObserver(entries=>{
    const visible=entries.filter(e=>e.isIntersecting).map(e=>+e.target.dataset.wordIndex).sort((a,b)=>a-b);
    if(visible.length){const idx=visible[visible.length-1],lv=WORDS[idx][5];state.listPosition={level:lv,index:idx};try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}}
@@ -232,7 +234,8 @@ function renderList(){
 $('listPrev').onclick=()=>{if(listPage>1){listPage--;state.listPage=listPage;state.listLevel=$('listLevel').value;save();renderList();window.scrollTo({top:0,behavior:'smooth'})}};
 $('listNext').onclick=()=>{listPage++;state.listPage=listPage;state.listLevel=$('listLevel').value;save();renderList();window.scrollTo({top:0,behavior:'smooth'})};
 
-$('search').addEventListener('input',()=>{listPage=1;state.listPage=1;renderList()});$('listLevel').onchange=()=>{listPage=1;state.listPage=1;state.listLevel=$('listLevel').value;save();renderList()};
+$('listPageSelect').onchange=()=>{listPage=Number($('listPageSelect').value)||1;state.listPage=listPage;state.listLevel=$('listLevel').value;save();renderList();window.scrollTo({top:0,behavior:'smooth'})};
+$('listLevel').onchange=()=>{listPage=1;state.listPage=1;state.listLevel=$('listLevel').value;save();renderList()};
 
 function showQuizSetup(){$('quizSetup').classList.remove('hidden');$('quizPlay').classList.add('hidden');$('quizFinish').classList.add('hidden')}
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
