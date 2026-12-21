@@ -274,11 +274,11 @@ function renderQuestion(){
  $('qnum').textContent=`問題 ${session.pos+1} / ${session.count}`;
  $('quizProgress').style.width=(session.pos/session.count*100)+'%';
  $('qprompt').textContent=dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。';
- $('qword').textContent=w[dir==='en-ja'?0:1];$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
+ $('qword').innerHTML=dir==='en-ja'?`<b>${esc(w[0])}</b>`:formatMeaning(w[1]);$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
  $('feedback').innerHTML='';$('submit').textContent='回答する';$('submit').disabled=true;
  let distractors=shuffle(WORDS.map((x,i)=>i).filter(i=>i!==idx)).slice(0,3);
  let options=shuffle([idx,...distractors]);
- $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${esc(WORDS[n][dir==='en-ja'?1:0])}</button>`).join('');
+ $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<b>${esc(WORDS[n][0])}</b>`}</button>`).join('');
  document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(session.done)return;session.selected=+b.dataset.index;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',+x.dataset.index===session.selected));$('submit').disabled=false});
 }
 $('submit').onclick=()=>{
@@ -287,7 +287,7 @@ $('submit').onclick=()=>{
   recordStudyDay();let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++;state.known=[...new Set([...state.known,idx])];state.wrong=state.wrong.filter(x=>x!==idx)}else{session.missed.push(idx);state.known=state.known.filter(x=>x!==idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
   session.done=true;save();updateQuizDashboard();
   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});
-  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])} — ${esc(w[1])}</b> <span class="pill">${esc(w[5])}</span><br><span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
+  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])}</b> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
   $('submit').textContent=session.pos+1>=session.count?'結果を見る':'次の問題へ';
  }else{
   session.pos++;
