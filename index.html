@@ -67,6 +67,13 @@
 .quiz-counts .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .quiz-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quiz-actions .btn{margin:0;padding:15px 8px}.quiz-actions .btn:nth-child(3){grid-column:1 / -1}
 #listPagination button:disabled{opacity:.35}
+
+/* Quiz answer format switch and written answer */
+.quiz-mode-switch{display:flex;gap:4px;padding:4px;background:#e8edf5;border-radius:12px;margin:8px 0 16px}
+.quiz-mode-switch button{flex:1;border:0;border-radius:9px;padding:12px 8px;background:transparent;color:var(--text);font:inherit;font-weight:600}
+.quiz-mode-switch button.active{background:#fff;box-shadow:0 1px 4px #17203322}
+.written-answer{width:100%;box-sizing:border-box;padding:15px 14px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--text);font:inherit;font-size:18px;margin:8px 0 14px}
+.written-answer:focus{outline:2px solid #7896bb;outline-offset:1px}
 </style></head><body>
 <header class="top"><div class="topbar"><button class="hamburger" id="menuOpen" aria-label="メニューを開く">☰</button><div><small>VOCABULARY TRAINING</small><h1>TOEIC 1,000 Words</h1></div></div></header>
 <div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="drawer" id="drawer" aria-label="メインメニュー"><div class="drawer-head"><span>メニュー</span><button class="drawer-close" id="menuClose" aria-label="閉じる">×</button></div><button class="drawer-link active" data-tab="home">ホーム</button><button class="drawer-link" data-tab="list">単語一覧</button><button class="drawer-link" data-tab="quiz">単語テスト</button><div class="drawer-note">TOEIC 1,000 Words</div></aside>
@@ -114,9 +121,14 @@
  </div>
  <div class="quiz-actions"><button class="btn" id="quizUnlearnedBtn">未学習 1,000問</button><button class="btn" id="quizReviewBtn">復習 0問</button><button class="btn" id="quizKnownBtn">習得済み 0問</button></div>
 </div>
+<label class="muted">出題形式</label>
+<div class="quiz-mode-switch" role="group" aria-label="出題形式">
+ <button type="button" id="quizChoiceMode" class="active" aria-pressed="true">4択式</button>
+ <button type="button" id="quizWrittenMode" aria-pressed="false">記述式</button>
+</div>
 <label class="muted" for="quizCount">出題数</label><select id="quizCount"><option value="10">10問</option><option value="20" selected>20問</option><option value="50">50問</option></select>
 <label class="muted" for="statusQuizOrder">復習・習得済みの出題順</label><select id="statusQuizOrder"><option value="ordered">単語一覧の順番</option><option value="random">ランダム</option></select>
-<label class="muted" for="direction">出題方向</label><select id="direction"><option value="en-ja">英語 → 日本語</option><option value="ja-en">日本語 → 英語</option></select>
+<div id="directionSetting"><label class="muted" for="direction">出題方向</label><select id="direction"><option value="en-ja">英語 → 日本語</option><option value="ja-en">日本語 → 英語</option></select></div>
 
 </div>
 <div id="quizPlay" class="hidden">
@@ -253,13 +265,24 @@ $('listNext').onclick=()=>{listPage++;state.listPage=listPage;state.listLevel=$(
 $('listPageSelect').onchange=()=>{listPage=Number($('listPageSelect').value)||1;state.listPage=listPage;state.listLevel=$('listLevel').value;save();renderList();window.scrollTo({top:0,behavior:'smooth'})};
 $('listLevel').onchange=()=>{listPage=1;state.listPage=1;state.listLevel=$('listLevel').value;save();renderList()};
 
+let quizAnswerMode='choice';
+function setQuizAnswerMode(mode){
+ quizAnswerMode=mode;
+ $('quizChoiceMode').classList.toggle('active',mode==='choice');
+ $('quizWrittenMode').classList.toggle('active',mode==='written');
+ $('quizChoiceMode').setAttribute('aria-pressed',String(mode==='choice'));
+ $('quizWrittenMode').setAttribute('aria-pressed',String(mode==='written'));
+ $('directionSetting').style.display=mode==='written'?'none':'';
+}
+$('quizChoiceMode').onclick=()=>setQuizAnswerMode('choice');
+$('quizWrittenMode').onclick=()=>setQuizAnswerMode('written');
 function showQuizSetup(){$('quizSetup').classList.remove('hidden');$('quizPlay').classList.add('hidden');$('quizFinish').classList.add('hidden')}
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
 function startQuiz(pool,mode='normal',requestedCount=null){
  go('quiz');
  if(!pool.length){alert('この条件に該当する単語がありません。');return}
  const orderedPool=[...pool].sort((a,b)=>a-b);const selectedOrder=(mode==='wrong'||mode==='mastered')?($('statusQuizOrder')?.value||'ordered'):'ordered';const finalPool=selectedOrder==='random'?shuffle(orderedPool):orderedPool;
- session={pool:finalPool,pos:0,count:Math.min(requestedCount||+$('quizCount').value||10,pool.length),selected:null,done:false,direction:$('direction').value,mode,correct:0,missed:[]};
+ session={pool:finalPool,pos:0,count:Math.min(requestedCount||+$('quizCount').value||10,pool.length),selected:null,done:false,direction:quizAnswerMode==='written'?'ja-en':$('direction').value,quizType:quizAnswerMode,mode,correct:0,missed:[]};
  $('quizSetup').classList.add('hidden');$('quizFinish').classList.add('hidden');$('quizPlay').classList.remove('hidden');renderQuestion();
 }
 
@@ -273,21 +296,28 @@ function renderQuestion(){
  $('quizLabel').textContent=session.mode==='normal'?`${$('quizLevel').value==='all'?'全レベル':$('quizLevel').value}テスト`:session.mode==='mastered'?'習得済み単語テスト':'復習テスト';
  $('qnum').textContent=`問題 ${session.pos+1} / ${session.count}`;
  $('quizProgress').style.width=(session.pos/session.count*100)+'%';
- $('qprompt').textContent=dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。';
+ $('qprompt').textContent=session.quizType==='written'?'次の日本語に合う英単語を入力してください。':(dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。');
  $('qword').innerHTML=dir==='en-ja'?`<b>${esc(w[0])}</b>`:formatMeaning(w[1]);$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
  $('feedback').innerHTML='';$('submit').textContent='回答する';$('submit').disabled=true;
- let distractors=shuffle(WORDS.map((x,i)=>i).filter(i=>i!==idx)).slice(0,3);
- let options=shuffle([idx,...distractors]);
- $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<b>${esc(WORDS[n][0])}</b>`}</button>`).join('');
- document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(session.done)return;session.selected=+b.dataset.index;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',+x.dataset.index===session.selected));$('submit').disabled=false});
+ if(session.quizType==='written'){
+  $('choices').innerHTML='<input id="writtenAnswer" class="written-answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="英単語を入力してください">';
+  const answer=$('writtenAnswer');
+  answer.addEventListener('input',()=>{$('submit').disabled=!answer.value.trim()});
+  answer.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('submit').disabled)$('submit').click()});
+ }else{
+  let distractors=shuffle(WORDS.map((x,i)=>i).filter(i=>i!==idx)).slice(0,3);
+  let options=shuffle([idx,...distractors]);
+  $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<b>${esc(WORDS[n][0])}</b>`}</button>`).join('');
+  document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(session.done)return;session.selected=+b.dataset.index;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',+x.dataset.index===session.selected));$('submit').disabled=false});
+ }
 }
 $('submit').onclick=()=>{
  let idx=session.pool[session.pos],w=WORDS[idx];
  if(!session.done){
-  recordStudyDay();let ok=session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++;state.known=[...new Set([...state.known,idx])];state.wrong=state.wrong.filter(x=>x!==idx)}else{session.missed.push(idx);state.known=state.known.filter(x=>x!==idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
+  recordStudyDay();let typed=session.quizType==='written'?($('writtenAnswer')?.value||'').trim():'';let ok=session.quizType==='written'?typed.toLocaleLowerCase()===w[0].toLocaleLowerCase():session.selected===idx;state.answered=(state.answered||0)+1;if(ok){state.score++;session.correct++;state.known=[...new Set([...state.known,idx])];state.wrong=state.wrong.filter(x=>x!==idx)}else{session.missed.push(idx);state.known=state.known.filter(x=>x!==idx);if(!state.wrong.includes(idx))state.wrong.push(idx)}
   session.done=true;save();updateQuizDashboard();
-  document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});
-  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])}</b> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
+  document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});if($('writtenAnswer'))$('writtenAnswer').disabled=true;
+  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])}</b> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}${session.quizType==='written'?`<p>あなたの回答：${esc(typed||'（未入力）')}</p>`:''}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
   $('submit').textContent=session.pos+1>=session.count?'結果を見る':'次の問題へ';
  }else{
   session.pos++;
