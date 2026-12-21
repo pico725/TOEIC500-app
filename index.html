@@ -79,7 +79,7 @@
 .word-audio-btn{border:0;background:#f6f0f6;color:#171717;border-radius:50%;width:64px;height:64px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;cursor:pointer;padding:0}
 .word-audio-btn svg{width:34px;height:34px;display:block;fill:currentColor}
 .word-audio-btn:active{background:#ebe2ed;transform:scale(.97)}
-@media(max-width:480px){.word-audio-btn{width:46px;height:46px;flex-basis:46px}.word-audio-btn svg{width:31px;height:31px}}
+@media(max-width:480px){.word-audio-btn{width:36px;height:36px;flex-basis:36px}.word-audio-btn svg{width:31px;height:31px}}
 .word-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .word-title-row h3{margin:0}
 </style></head><body>
@@ -334,7 +334,8 @@ function renderQuestion(){
  }else{
   let distractors=shuffle(WORDS.map((x,i)=>i).filter(i=>i!==idx)).slice(0,3);
   let options=shuffle([idx,...distractors]);
-  $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<b>${esc(WORDS[n][0])}</b>`}</button>`).join('');
+  $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<span class="word-title-row"><b>${esc(WORDS[n][0])}</b><span role="button" tabindex="0" class="word-audio-btn" data-speak-word="${esc(WORDS[n][0])}" aria-label="${esc(WORDS[n][0])}の発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></span></span>`}</button>`).join('');
+  document.querySelectorAll('.choice [data-speak-word]').forEach(audio=>{audio.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();speakEnglishWord(audio.getAttribute('data-speak-word'))});audio.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();speakEnglishWord(audio.getAttribute('data-speak-word'))}})});
   document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(session.done)return;session.selected=+b.dataset.index;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',+x.dataset.index===session.selected));$('submit').disabled=false});
  }
 }
