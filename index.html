@@ -175,6 +175,8 @@ const LEGACY_WORDS=[["example","例","イギャマル","We discussed the example
 const WORD_INDEX=new Map(WORDS.map((w,i)=>[String(w[0]).toLowerCase(),i]));
 
 let speechEngineWarmed=false;
+let speechWarmupStarted=false;
+let speechWarmupPending=false;
 let speechVoice=null;
 function loadEnglishVoice(){
  if(!('speechSynthesis' in window))return;
@@ -191,22 +193,36 @@ function makeWordUtterance(word,volume=1){
  if(speechVoice)u.voice=speechVoice;
  return u;
 }
+function primeSpeechEngine(){
+ if(speechEngineWarmed||speechWarmupStarted||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ speechWarmupStarted=true;
+ const synth=window.speechSynthesis;
+ loadEnglishVoice();
+ const warmup=makeWordUtterance('uh',0);
+ speechWarmupPending=true;
+ const finish=()=>{speechWarmupPending=false;speechEngineWarmed=true;};
+ warmup.onend=finish;
+ warmup.onerror=finish;
+ try{synth.speak(warmup);}catch(e){speechWarmupPending=false;speechWarmupStarted=false;}
+}
 function speakEnglishWord(word){
  if(!word||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
  const synth=window.speechSynthesis;
+ loadEnglishVoice();
  if(synth.speaking||synth.pending)synth.cancel();
  synth.resume();
  const playActual=()=>{const actual=makeWordUtterance(word,1);synth.speak(actual);};
- if(!speechEngineWarmed){
-  speechEngineWarmed=true;
-  const warmup=makeWordUtterance('uh',0);
-  warmup.onend=playActual;
-  warmup.onerror=()=>playActual();
-  synth.speak(warmup);
+ if(speechWarmupPending){
+  // If startup preparation is still running, wait for it without interrupting the requested word.
+  const wait=()=>{if(!speechWarmupPending){playActual();return;}setTimeout(wait,40);};
+  wait();
  }else{
+  // Play immediately; startup warm-up is performed separately so the first tap does not pay its cost.
   playActual();
  }
 }
+// Warm up while the word-list screen is loading, rather than making the learner wait on the first tap.
+window.addEventListener('load',()=>{primeSpeechEngine();},{once:true});
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-speak-word]'); if(!button)return;
  e.preventDefault(); e.stopPropagation(); speakEnglishWord(button.getAttribute('data-speak-word'));
