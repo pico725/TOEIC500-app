@@ -7,7 +7,13 @@
 .wrap{max-width:720px;margin:auto;padding:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.stat,.panel,.word,.menu-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}.stat b{display:block;font-size:22px;color:var(--navy)}.stat span{font-size:12px;color:var(--muted)}
 .drawer-backdrop{position:fixed;inset:0;background:#07162980;z-index:20;opacity:0;visibility:hidden;transition:.2s}.drawer-backdrop.open{opacity:1;visibility:visible}.drawer{position:fixed;z-index:21;top:0;left:0;bottom:0;width:min(82vw,320px);background:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 20px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:8px 0 30px #0002}.drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;color:var(--navy);font-weight:750;font-size:18px}.drawer-close{border:0;background:#edf1f5;border-radius:9px;width:36px;height:36px;font-size:22px;color:var(--navy)}.drawer-link{display:block;width:100%;text-align:left;border:0;background:transparent;padding:15px 12px;border-radius:10px;color:#23364e;font-size:16px;font-weight:650}.drawer-link:active,.drawer-link.active{background:#eaf0f7;color:var(--navy)}.drawer-note{border-top:1px solid var(--line);margin-top:18px;padding:16px 10px;color:var(--muted);font-size:12px}
 .hidden{display:none!important}input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;font-size:16px;background:#fff;color:#182536}
-.word{margin-top:9px}.word h3{margin:0 0 5px;font-size:19px}.muted{color:var(--muted);font-size:13px}.example{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;line-height:1.55}
+.word{margin-top:9px}
+/* Part-of-speech labels */
+.pos-list{display:grid;gap:6px;margin:7px 0 4px}
+.pos-row{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+.pos-tag{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:31px;height:29px;padding:0 5px;background:#858585;color:#fff;font-size:15px;font-weight:700;border-radius:2px}
+.pos-meaning{font-size:16px;font-weight:650;color:#182536;padding-top:2px}
+.word h3{margin:0 0 5px;font-size:19px}.muted{color:var(--muted);font-size:13px}.example{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;line-height:1.55}
 .btn{border:0;background:var(--navy);color:#fff;border-radius:10px;padding:13px 16px;font-size:15px;font-weight:650;width:100%;margin-top:10px}.btn.secondary{background:#e9eef4;color:var(--navy)}.btn.light{background:#eef2f7;color:var(--navy)}
 .question{background:#eaf0f7;border-radius:14px;padding:25px 16px;text-align:center;margin:14px 0}.question strong{font-size:28px;display:block;margin:8px}.choice{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;font-size:16px;color:#182536}.choice.selected{border:2px solid var(--blue);background:#edf5ff}.choice:disabled{opacity:1}
 .result{padding:14px;border-radius:12px;background:#edf3f8;margin-top:12px}.good{color:#147342}.bad{color:#b42318}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{font-size:12px;background:#edf1f5;border-radius:20px;padding:5px 9px;white-space:nowrap}.empty{text-align:center;color:var(--muted);padding:28px 10px}
@@ -213,12 +219,21 @@ function openDrawer(){$('drawer').classList.add('open');$('drawerBackdrop').clas
 $('menuOpen').onclick=openDrawer;$('menuClose').onclick=closeDrawer;$('drawerBackdrop').onclick=closeDrawer;
 document.querySelectorAll('.drawer-link').forEach(b=>b.onclick=()=>{go(b.dataset.tab);closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+
+function formatMeaning(value){
+ const labels=['名詞','動詞','形容詞','副詞','前置詞','接続詞','代名詞','助動詞','感動詞','名','動','形','副','前','接','代','助','感'];
+ const pattern=new RegExp('(?:^|[；;／/])\\s*('+labels.join('|')+')：\\s*([^；;／/]+)','g');
+ const parts=[...value.matchAll(pattern)];
+ if(!parts.length)return `<b>${esc(value)}</b>`;
+ const shortLabel={'名詞':'名','動詞':'動','形容詞':'形','副詞':'副','前置詞':'前','接続詞':'接','代名詞':'代','助動詞':'助','感動詞':'感'};
+ return `<div class="pos-list">${parts.map(m=>`<div class="pos-row"><span class="pos-tag">${shortLabel[m[1]]||m[1]}</span><span class="pos-meaning">${esc(m[2].trim())}</span></div>`).join('')}</div>`;
+}
 function renderList(){
  let level=$('listLevel').value;
  const items=WORDS.map((w,i)=>({w,i})).filter(x=>level==='all'||x.w[5]===level);
  const pageCount=Math.max(1,Math.ceil(items.length/LIST_PAGE_SIZE));listPage=Math.min(Math.max(1,listPage),pageCount);state.listPage=listPage;state.listLevel=level;
  const pageItems=items.slice((listPage-1)*LIST_PAGE_SIZE,listPage*LIST_PAGE_SIZE);
- $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3></div><b>${esc(w[1])}</b><div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
+ $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="row"><h3>${esc(w[0])}</h3></div>${formatMeaning(w[1])}<div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
  $('listPageSelect').innerHTML=Array.from({length:pageCount},(_,i)=>`<option value="${i+1}">${i+1}ページ目</option>`).join('');
  $('listPageSelect').value=String(listPage);
  $('listPageLabel').textContent=`${listPage} / ${pageCount}ページ · ${items.length}語`;$('listPrev').disabled=listPage<=1;$('listNext').disabled=listPage>=pageCount;
