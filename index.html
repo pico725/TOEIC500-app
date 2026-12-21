@@ -191,49 +191,7 @@ function makeWordUtterance(word,volume=1){
  if(speechVoice)u.voice=speechVoice;
  return u;
 }
-let quizSpeechWarmupPending=false;
-function speakEnglishWord(word){
- if(!word||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
- const synth=window.speechSynthesis;
- if(synth.speaking||synth.pending)synth.cancel();
- synth.resume();
- const playActual=()=>{const actual=makeWordUtterance(word,1);synth.speak(actual);};
- if(!speechEngineWarmed){
-  speechEngineWarmed=true;
-  const warmup=makeWordUtterance('uh',0);
-  warmup.onend=playActual;
-  warmup.onerror=()=>playActual();
-  synth.speak(warmup);
- }else{
-  playActual();
- }
-}
-// テスト開始ボタンの操作中に音声エンジンを先に起動し、
-// 最初の発音ボタンを押す前に初回起動の遅れを吸収する。
-function prepareQuizSpeech(){
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)||speechEngineWarmed)return;
- const synth=window.speechSynthesis;
- speechEngineWarmed=true;
- quizSpeechWarmupPending=true;
- const warmup=makeWordUtterance('uh',0);
- const finish=()=>{quizSpeechWarmupPending=false;};
- warmup.onend=finish;
- warmup.onerror=finish;
- synth.speak(warmup);
-}
-function speakQuizEnglishWord(word){
- if(!word||!('speechSynthesis' in window))return;
- const synth=window.speechSynthesis;
- if(quizSpeechWarmupPending){
-  synth.resume();
-  synth.speak(makeWordUtterance(word,1));
-  return;
- }
- speakEnglishWord(word);
-}
 document.addEventListener('click',e=>{
- const quizButton=e.target.closest('[data-speak-quiz-word]');
- if(quizButton){e.preventDefault();e.stopPropagation();speakQuizEnglishWord(quizButton.getAttribute('data-speak-quiz-word'));return;}
  const button=e.target.closest('[data-speak-word]'); if(!button)return;
  e.preventDefault(); e.stopPropagation(); speakEnglishWord(button.getAttribute('data-speak-word'));
 });
@@ -372,7 +330,6 @@ $('quizWrittenMode').onclick=()=>setQuizAnswerMode('written');
 function showQuizSetup(){$('quizSetup').classList.remove('hidden');$('quizPlay').classList.add('hidden');$('quizFinish').classList.add('hidden')}
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
 function startQuiz(pool,mode='normal',requestedCount=null){
- prepareQuizSpeech();
  go('quiz');
  if(!pool.length){alert('この条件に該当する単語がありません。');return}
  const orderedPool=[...pool].sort((a,b)=>a-b);const selectedOrder=(mode==='wrong'||mode==='mastered')?($('statusQuizOrder')?.value||'ordered'):'ordered';const finalPool=selectedOrder==='random'?shuffle(orderedPool):orderedPool;
@@ -391,7 +348,7 @@ function renderQuestion(){
  $('qnum').textContent=`問題 ${session.pos+1} / ${session.count}`;
  $('quizProgress').style.width=(session.pos/session.count*100)+'%';
  $('qprompt').textContent=session.quizType==='written'?'次の日本語に合う英単語を入力してください。':(dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。');
- $('qword').innerHTML=dir==='en-ja'?`<span class="word-title-row"><b>${esc(w[0])}</b><button type="button" class="word-audio-btn" data-speak-quiz-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button></span>`:formatMeaning(w[1]);$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
+ $('qword').innerHTML=dir==='en-ja'?`<b>${esc(w[0])}</b>`:formatMeaning(w[1]);$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
  $('feedback').innerHTML='';$('submit').textContent='回答する';$('submit').disabled=true;
  if(session.quizType==='written'){
   $('choices').innerHTML='<input id="writtenAnswer" class="written-answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="英単語を入力してください">';
@@ -401,8 +358,7 @@ function renderQuestion(){
  }else{
   let distractors=shuffle(WORDS.map((x,i)=>i).filter(i=>i!==idx)).slice(0,3);
   let options=shuffle([idx,...distractors]);
-  $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<span class="word-title-row"><b>${esc(WORDS[n][0])}</b><span role="button" tabindex="0" class="word-audio-btn" data-speak-quiz-word="${esc(WORDS[n][0])}" aria-label="${esc(WORDS[n][0])}の発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></span></span>`}</button>`).join('');
-  document.querySelectorAll('.choice [data-speak-quiz-word]').forEach(audio=>{audio.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();speakQuizEnglishWord(audio.getAttribute('data-speak-quiz-word'))});audio.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();speakQuizEnglishWord(audio.getAttribute('data-speak-quiz-word'))}})});
+  $('choices').innerHTML=options.map(n=>`<button class="choice" data-index="${n}">${dir==='en-ja'?formatMeaning(WORDS[n][1]):`<b>${esc(WORDS[n][0])}</b>`}</button>`).join('');
   document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(session.done)return;session.selected=+b.dataset.index;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',+x.dataset.index===session.selected));$('submit').disabled=false});
  }
 }
@@ -412,7 +368,7 @@ $('submit').onclick=()=>{
   recordStudyDay();let typed=session.quizType==='written'?($('writtenAnswer')?.value||'').trim():'';let ok=session.quizType==='written'?typed.toLocaleLowerCase()===w[0].toLocaleLowerCase():session.selected===idx;state.answered=(state.answered||0)+1;const knownKey=session.quizType==='written'?'writtenKnown':'known',wrongKey=session.quizType==='written'?'writtenWrong':'wrong';if(ok){state.score++;session.correct++;state[knownKey]=[...new Set([...state[knownKey],idx])];state[wrongKey]=state[wrongKey].filter(x=>x!==idx)}else{session.missed.push(idx);state[knownKey]=state[knownKey].filter(x=>x!==idx);if(!state[wrongKey].includes(idx))state[wrongKey].push(idx)}
   session.done=true;save();updateQuizDashboard();
   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});if($('writtenAnswer'))$('writtenAnswer').disabled=true;
-  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><span class="word-title-row"><b>${esc(w[0])}</b><button type="button" class="word-audio-btn" data-speak-quiz-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button></span> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}${session.quizType==='written'?`<p>あなたの回答：${esc(typed||'（未入力）')}</p>`:''}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
+  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><b>${esc(w[0])}</b> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}${session.quizType==='written'?`<p>あなたの回答：${esc(typed||'（未入力）')}</p>`:''}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
   $('submit').textContent=session.pos+1>=session.count?'結果を見る':'次の問題へ';
  }else{
   session.pos++;
