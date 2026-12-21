@@ -191,6 +191,22 @@ function makeWordUtterance(word,volume=1){
  if(speechVoice)u.voice=speechVoice;
  return u;
 }
+function speakEnglishWord(word){
+ if(!word||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ const synth=window.speechSynthesis;
+ if(synth.speaking||synth.pending)synth.cancel();
+ synth.resume();
+ const playActual=()=>{const actual=makeWordUtterance(word,1);synth.speak(actual);};
+ if(!speechEngineWarmed){
+  speechEngineWarmed=true;
+  const warmup=makeWordUtterance('uh',0);
+  warmup.onend=playActual;
+  warmup.onerror=()=>playActual();
+  synth.speak(warmup);
+ }else{
+  playActual();
+ }
+}
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-speak-word]'); if(!button)return;
  e.preventDefault(); e.stopPropagation(); speakEnglishWord(button.getAttribute('data-speak-word'));
