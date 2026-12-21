@@ -176,10 +176,16 @@ const WORD_INDEX=new Map(WORDS.map((w,i)=>[String(w[0]).toLowerCase(),i]));
 
 function speakEnglishWord(word){
  if(!word||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
- window.speechSynthesis.cancel();
+ const synth=window.speechSynthesis;
+ // Do not call cancel() on the first tap: iOS Safari can discard the first utterance.
+ if(synth.speaking||synth.pending)synth.cancel();
  const utterance=new SpeechSynthesisUtterance(String(word));
- utterance.lang='en-US'; utterance.rate=0.88; utterance.pitch=1;
- window.speechSynthesis.speak(utterance);
+ utterance.lang='en-US';
+ utterance.rate=0.88;
+ utterance.pitch=1;
+ // Resume a suspended iOS speech queue before speaking.
+ synth.resume();
+ synth.speak(utterance);
 }
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-speak-word]'); if(!button)return;
