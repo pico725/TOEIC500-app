@@ -76,8 +76,10 @@
 .written-answer:focus{outline:2px solid #7896bb;outline-offset:1px}
 
 /* English word pronunciation buttons */
-.word-audio-btn{border:1px solid var(--border);background:#fff;color:var(--text);border-radius:10px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto;cursor:pointer}
-.word-audio-btn:active{background:#e8edf5;transform:scale(.97)}
+.word-audio-btn{border:0;background:#f6f0f6;color:#171717;border-radius:50%;width:64px;height:64px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;cursor:pointer;padding:0}
+.word-audio-btn svg{width:34px;height:34px;display:block;fill:currentColor}
+.word-audio-btn:active{background:#ebe2ed;transform:scale(.97)}
+@media(max-width:480px){.word-audio-btn{width:58px;height:58px;flex-basis:58px}.word-audio-btn svg{width:31px;height:31px}}
 .word-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .word-title-row h3{margin:0}
 </style></head><body>
@@ -270,7 +272,7 @@ function renderList(){
  const items=WORDS.map((w,i)=>({w,i})).filter(x=>level==='all'||x.w[5]===level);
  const pageCount=Math.max(1,Math.ceil(items.length/LIST_PAGE_SIZE));listPage=Math.min(Math.max(1,listPage),pageCount);state.listPage=listPage;state.listLevel=level;
  const pageItems=items.slice((listPage-1)*LIST_PAGE_SIZE,listPage*LIST_PAGE_SIZE);
- $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="word-title-row"><h3>${esc(w[0])}</h3><button type="button" class="word-audio-btn" data-speak-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生" title="発音を再生">🔊</button></div>${formatMeaning(w[1])}<div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
+ $('wordList').innerHTML=pageItems.map(({w,i})=>{const learned=state.known.includes(i)&&!state.wrong.includes(i);return `<article class="word ${learned?'is-learned':''}" data-word-index="${i}" id="word-${i}"><div class="word-title-row"><h3>${esc(w[0])}</h3><button type="button" class="word-audio-btn" data-speak-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生" title="発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button></div>${formatMeaning(w[1])}<div class="muted">読み方：${esc(w[2])}</div><div class="example">${esc(w[3])}<div class="muted">${esc(w[4])}</div></div></article>`}).join('')||'<div class="empty">該当する単語がありません。</div>';
  $('listPageSelect').innerHTML=Array.from({length:pageCount},(_,i)=>`<option value="${i+1}">${i+1}ページ目</option>`).join('');
  $('listPageSelect').value=String(listPage);
  $('listPageLabel').textContent=`${listPage} / ${pageCount}ページ · ${items.length}語`;$('listPrev').disabled=listPage<=1;$('listNext').disabled=listPage>=pageCount;
@@ -322,7 +324,7 @@ function renderQuestion(){
  $('qnum').textContent=`問題 ${session.pos+1} / ${session.count}`;
  $('quizProgress').style.width=(session.pos/session.count*100)+'%';
  $('qprompt').textContent=session.quizType==='written'?'次の日本語に合う英単語を入力してください。':(dir==='en-ja'?'次の英単語の意味を選んでください。':'次の日本語に合う英単語を選んでください。');
- $('qword').innerHTML=dir==='en-ja'?`<span class="word-title-row"><b>${esc(w[0])}</b><button type="button" class="word-audio-btn" data-speak-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生">🔊</button></span>`:formatMeaning(w[1]);$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
+ $('qword').innerHTML=dir==='en-ja'?`<span class="word-title-row"><b>${esc(w[0])}</b><button type="button" class="word-audio-btn" data-speak-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button></span>`:formatMeaning(w[1]);$('qreading').textContent=dir==='en-ja'?`読み方：${w[2]}`:'';
  $('feedback').innerHTML='';$('submit').textContent='回答する';$('submit').disabled=true;
  if(session.quizType==='written'){
   $('choices').innerHTML='<input id="writtenAnswer" class="written-answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="英単語を入力してください">';
@@ -342,7 +344,7 @@ $('submit').onclick=()=>{
   recordStudyDay();let typed=session.quizType==='written'?($('writtenAnswer')?.value||'').trim():'';let ok=session.quizType==='written'?typed.toLocaleLowerCase()===w[0].toLocaleLowerCase():session.selected===idx;state.answered=(state.answered||0)+1;const knownKey=session.quizType==='written'?'writtenKnown':'known',wrongKey=session.quizType==='written'?'writtenWrong':'wrong';if(ok){state.score++;session.correct++;state[knownKey]=[...new Set([...state[knownKey],idx])];state[wrongKey]=state[wrongKey].filter(x=>x!==idx)}else{session.missed.push(idx);state[knownKey]=state[knownKey].filter(x=>x!==idx);if(!state[wrongKey].includes(idx))state[wrongKey].push(idx)}
   session.done=true;save();updateQuizDashboard();
   document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.index===idx)b.classList.add('good')});if($('writtenAnswer'))$('writtenAnswer').disabled=true;
-  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><span class="word-title-row"><b>${esc(w[0])}</b><button type="button" class="word-audio-btn" data-speak-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生">🔊</button></span> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}${session.quizType==='written'?`<p>あなたの回答：${esc(typed||'（未入力）')}</p>`:''}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
+  $('feedback').innerHTML=`<div class="result"><b class="${ok?'good':'bad'}">${ok?'正解！':'不正解'}</b><p><span class="word-title-row"><b>${esc(w[0])}</b><button type="button" class="word-audio-btn" data-speak-word="${esc(w[0])}" aria-label="${esc(w[0])}の発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button></span> <span class="pill">${esc(w[5])}</span><br>${formatMeaning(w[1])}${session.quizType==='written'?`<p>あなたの回答：${esc(typed||'（未入力）')}</p>`:''}<span class="muted">読み方：${esc(w[2])}</span></p>${esc(w[3])}<br><span class="muted">${esc(w[4])}</span></div>`;
   $('submit').textContent=session.pos+1>=session.count?'結果を見る':'次の問題へ';
  }else{
   session.pos++;
