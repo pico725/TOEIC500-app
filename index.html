@@ -82,6 +82,20 @@
 @media(max-width:480px){.word-audio-btn{width:36px;height:36px;flex-basis:36px}.word-audio-btn svg{width:31px;height:31px}}
 .word-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .word-title-row h3{margin:0}
+
+/* Quiz question: center the English word and reduce its speaker control */
+.question #qword .word-title-row{justify-content:center;gap:10px;width:100%;text-align:center}
+.question #qword .word-title-row>b{display:inline-block}
+.question #qword .word-audio-btn{width:28px;height:28px;flex-basis:28px}
+.question #qword .word-audio-btn svg{width:21px;height:21px}
+
+/* Unified compact audio control: word list and every quiz screen */
+.word-audio-btn{width:28px;height:28px;flex:0 0 28px}
+.word-audio-btn svg{width:19px;height:19px}
+.question #qword{position:relative;display:block}
+.question #qword .word-title-row{position:relative;display:flex;justify-content:center;align-items:center;min-height:56px;width:100%;gap:0}
+.question #qword .word-audio-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);width:28px;height:28px;flex-basis:28px}
+.question #qword .word-audio-btn svg{width:19px;height:19px}
 </style></head><body>
 <header class="top"><div class="topbar"><button class="hamburger" id="menuOpen" aria-label="メニューを開く">☰</button><div><small>VOCABULARY TRAINING</small><h1>TOEIC 1,000 Words</h1></div></div></header>
 <div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="drawer" id="drawer" aria-label="メインメニュー"><div class="drawer-head"><span>メニュー</span><button class="drawer-close" id="menuClose" aria-label="閉じる">×</button></div><button class="drawer-link active" data-tab="home">ホーム</button><button class="drawer-link" data-tab="list">単語一覧</button><button class="drawer-link" data-tab="quiz">単語テスト</button><div class="drawer-note">TOEIC 1,000 Words</div></aside>
