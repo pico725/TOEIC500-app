@@ -1,6 +1,6 @@
 {
-  "name": "TOEIC 1000 Words",
-  "short_name": "TOEIC 1000",
+  "name": "TOEIC 3,000 Words",
+  "short_name": "TOEIC 3000",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f3f6fa",
@@ -17,5 +17,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "scope": "./"
 }

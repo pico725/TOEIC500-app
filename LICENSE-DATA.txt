@@ -1,0 +1,45 @@
+TOEIC 700向け 3,000語データ：学習版
+既存1,000語＋先行500語＋今回の1,500語。追加語の日本語訳・用法・読み方・例文を整備。
+
+Browne, C., Culligan, B., Phillips, J. (2013). The New General Service List. Version 1.2 (2023).
+一般語の頻度順位・見出し語を使用。既存データと照合し、必要部分を選定・並べ替え。
+https://www.newgeneralservicelist.com/new-general-service-list
+
+Browne, C., Culligan, B. (2013). The TOEIC Service List. Version 1.2.
+TOEIC向けコーパスに基づく頻度順位・見出し語を使用。既存語を除外して選定。
+https://www.newgeneralservicelist.com/toeic-service-list
+
+CC BY-SA 4.0
+NGSL/TSL由来の見出し語、頻度順位とそれに基づく選定データはCC BY-SA 4.0。再配布する場合は作者・出典・変更内容・同一ライセンスを明示する。元のユーザー提供データの権利は変更しない。
+https://creativecommons.org/licenses/by-sa/4.0/
+
+IIBC TOEIC L&R 公式テスト形式
+学習対象となる試験の形式。公式の700点必須単語リストはない。
+https://www.iibc-global.org/toeic/test/lr/about/format.html
+
+Lexical Frequency Profiling of High-Stakes English Tests (JACET Journal 64, 2020)
+語彙カバー率を検討した研究。95%・98%のカバー率は得点を保証しない。
+https://www.jstage.jst.go.jp/article/jacetjournal/64/0/64_79/_article
+
+ユーザーの既存1000語と先行500語
+既存の登録ID・語彙・意味を維持。先行500語を追加IDとして採用。新たに日本語訳を追加した選定案。
+このアプリの既存学習データ
+
+発音：Carnegie Mellon University Pronouncing Dictionary (CMUdict)
+https://github.com/cmusphinx/cmudict
+CMU-LICENSE.txt にライセンス全文。IPA は米国英語音素から変換した近似表記。カナはあくまで発音の目安。
+
+品詞照合：Princeton WordNet 3.0
+https://wordnet.princeton.edu/license-and-commercial-use
+
+例文・対訳：Tatoeba Project / ManyThings.org Japanese-English bilingual sentence pairs
+https://www.manythings.org/anki/
+https://tatoeba.org/en/terms_of_use
+CC BY 2.0 France: https://creativecommons.org/licenses/by/2.0/fr/
+再利用した例文ごとの原著者、ID、帰属は TATOEBA-ATTRIBUTION.tsv を参照。
+原文を引用した対訳以外は本アプリ用に作成、または既存版の例文を保持。
+
+学習用の独自文法問題200問。IIBC公式問題の転載ではありません。
+700点を保証するものではありません。
+
+WordNet のライセンス全文：WORDNET-LICENSE.txt
