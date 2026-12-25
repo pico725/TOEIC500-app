@@ -39,14 +39,29 @@ function recordPractice(kind,id,ok){let x=st[kind][id]||{attempts:0,correct:0};x
 function counts(){let v=Object.values(st.v),a=v.reduce((n,x)=>n+x.attempts,0),c=v.reduce((n,x)=>n+x.correct,0);return {seen:v.length,master:Object.values(st.modeV.choice).filter(x=>x==='known').length,wrong:v.filter(x=>x.wrong&&x.streak<2&&!x.manual).length,due:v.filter(x=>x.due<=now()).length,acc:a?Math.round(c/a*100):0,attempts:a,today:st.days[dayKey()]?.vocab||0}}
 function shuffle(xs){let a=[...xs];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function scoreState(w){let x=st.v[w.id];return (x?.manual||x?.streak>=3)?'習得済み':x?'要復習':'未学習'}
-let view='home', list={stage:'all',query:'',page:0,mode:'all'}, setup={stage:'all',unit:'all',mode:'choice',count:20,order:'ordered',pool:'new',direction:'en-ja'}, session=null;
+// Store the last word-list position separately from learning records.
+const LIST_KEY='toeic3000_list_position_v1';
+function loadListPosition(){
+ try{
+  const value=JSON.parse(localStorage.getItem(LIST_KEY)||'null');
+  if(value&&typeof value==='object'){
+   return {stage:['all',...LEVELS].includes(value.stage)?value.stage:'all',page:Number.isSafeInteger(value.page)&&value.page>=0?value.page:0,active:value.active===true};
+  }
+ }catch{}
+ return {stage:'all',page:0,active:false};
+}
+const lastList=loadListPosition();
+let view=lastList.active?'list':'home', list={stage:lastList.stage,query:'',page:lastList.page,mode:'all'}, setup={stage:'all',unit:'all',mode:'choice',count:20,order:'ordered',pool:'new',direction:'en-ja'}, session=null;
 const tabs=[['home','ホーム','home'],['words','単語','book'],['practice','実戦','practice'],['review','復習','review'],['stats','記録','chart']];
 function nav(){ $('#nav').innerHTML=''; }
 function header(ey,title,desc){return '<p class="eyebrow">'+ey+'</p><h1 class="title">'+title+'</h1><p class="muted">'+desc+'</p>'}
 function btn(label,act,cls=''){return '<button class="action '+cls+'" data-act="'+act+'">'+label+'</button>'}
 function mode(title,desc,ic,act){return '<button class="mode" data-act="'+act+'"><span class="mode-icon">'+icon(ic)+'</span><b>'+title+'</b><small>'+desc+'</small></button>'}
 function progress(n,total){return '<div class="progress" role="progressbar" aria-valuenow="'+Math.round(n/total*100)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.min(100,n/total*100)+'%"></i></div>'}
-function go(v){if(detail.open)detail.close();detail.className='';view=v;render();window.scrollTo(0,0)}
+function saveListPosition(){
+ try{localStorage.setItem(LIST_KEY,JSON.stringify({stage:list.stage,page:list.page,active:view==='list'}))}catch{}
+}
+function go(v){if(detail.open)detail.close();detail.className='';view=v;render();saveListPosition();window.scrollTo(0,0)}
 function render(){nav();switch(view){case'home':home();break;case'words':setupView();break;case'list':wordList();break;case'setup':setupView();break;case'grammarpage':grammarPage();break;case'quiz':quiz();break;case'result':result();break;default:home()}}
 function mastered(w){return st.modeV.choice[w.id]==='known'}
 function streak(){let d=new Date(),n=0;d.setHours(12,0,0,0);let key=()=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');const done=k=>{let x=st.days[k];return !!(x&&(x.vocab||x.practice||x.legacyStudy))};if(!done(key()))d.setDate(d.getDate()-1);while(done(key())){n++;d.setDate(d.getDate()-1)}return n}
@@ -66,7 +81,7 @@ function testDashboard(m,r,n,opts,prefix,hasLevel,stage,levelId='stage'){let tot
 function wordList(){main.innerHTML='<h1 class="old-title">単語一覧</h1><div class="old-list-controls"><select id="filterStage" aria-label="学習レベル">'+stageOptions(list.stage)+'</select><select id="pageSelect" aria-label="ページ"></select></div><div id="results"></div>';renderList()}
 function filtered(){return W.filter(w=>list.stage==='all'||w.level===list.stage)}
 function posTag(p){if(!p||p==='未確認')return '品詞未確認';return p.replaceAll('名詞','名').replaceAll('動詞','動').replaceAll('形容詞','形').replaceAll('副詞','副').replaceAll('前置詞','前').replaceAll('接続詞','接')}
-function renderList(){let a=filtered(),pages=Math.max(1,Math.ceil(a.length/10));list.page=Math.max(0,Math.min(list.page,pages-1));let part=a.slice(list.page*10,list.page*10+10);$('#pageSelect').innerHTML=Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(i===list.page?'selected':'')+'>'+(i+1)+'ページ目</option>').join('');
+function renderList(){let a=filtered(),pages=Math.max(1,Math.ceil(a.length/10));list.page=Math.max(0,Math.min(list.page,pages-1));saveListPosition();let part=a.slice(list.page*10,list.page*10+10);$('#pageSelect').innerHTML=Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(i===list.page?'selected':'')+'>'+(i+1)+'ページ目</option>').join('');
  $('#results').innerHTML=(part.length?part.map(w=>'<article class="old-word-card card"><div class="word-card-top"><h2 class="word-heading">'+E(w.word)+'</h2><button type="button" class="word-audio-btn" data-speak-word="'+E(w.word)+'" aria-label="'+E(w.word)+'の発音を再生" title="発音を再生"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></button></div><div class="word-meaning">'+meaningHTML(w)+'</div>'+(w.kana?'<p class="word-reading">読み方：'+E(w.kana)+'</p>':'<p class="word-reading">読み方：準備中</p>')+(w.example?'<div class="word-example">'+E(w.example)+'<small>'+E(w.exampleJP)+'</small></div>':'')+'</article>').join(''):'<div class="card list-empty">該当する単語がありません</div>')+'<div class="pagination"><button class="chip" data-act="prevpage" '+(list.page===0?'disabled':'')+'>前へ</button><span class="muted">'+(list.page+1)+' / '+pages+'</span><button class="chip" data-act="nextpage" '+(list.page>=pages-1?'disabled':'')+'>次へ</button></div>'}
 function showWord(id){detail.className='';let w=byId.get(+id);if(!w)return;dc.innerHTML='<div class="row"><span class="pill">'+w.stage+' / Unit '+w.unit+'</span><button class="close" data-act="closedetail" aria-label="閉じる">×</button></div><h2>'+E(w.word)+'</h2><p class="muted">'+E(w.pos)+(w.ipa?'　/'+E(w.ipa)+'/':'')+'</p><h3 style="font-size:21px;line-height:1.6">'+E(w.jp)+'</h3>'+(w.kana?'<p class="muted">発音の目安：'+E(w.kana)+'</p>':'')+(w.example?'<div class="example">'+E(w.example)+'<br><small>'+E(w.exampleJP)+'</small></div>':'<p class="small-note">追加語の発音・例文は正式版で追加します。</p>')+'<p class="muted">'+E(w.cat)+' ・ '+scoreState(w)+'</p><div class="stack" style="margin-top:16px">'+btn('この単語を学習する','single-'+w.id)+btn(st.book[w.id]?'保存を解除':'単語を保存','toggle-'+w.id,'ghost')+'</div>';if(!detail.open)detail.showModal()}
 function grammarStatus(i){let x=st.grammar[i];if(!x)return 'new';return x.last!==undefined?(x.last?'known':'review'):x.correct?'known':'review'}
@@ -106,7 +121,7 @@ let act=b.dataset.act;if(!act)return;if(act.startsWith('grammar-pool-')){beginGr
 switch(act){
 case'home':case'words':case'grammarpage':case'setup':go(act);break;
 case'daily':beginVocab(W,'choice',10);break;
-case'list':list={stage:'all',query:'',page:0,mode:'all'};go('list');break;
+case'list':list.mode='all';go('list');break;
 case'saved':list={stage:'all',query:'',page:0,mode:'saved'};go('list');break;case'learned':list={stage:'all',query:'',page:0,mode:'mastered'};go('list');break;
 case'showall':case'showsaved':case'showwrong':list.mode=act==='showall'?'all':act==='showsaved'?'saved':'mistakes';list.page=0;wordList();break;
 case'prevpage':list.page--;renderList();window.scrollTo(0,0);break;
