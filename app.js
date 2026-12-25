@@ -65,10 +65,50 @@ function go(v){if(detail.open)detail.close();detail.className='';view=v;render()
 function render(){nav();switch(view){case'home':home();break;case'words':setupView();break;case'list':wordList();break;case'setup':setupView();break;case'grammarpage':grammarPage();break;case'quiz':quiz();break;case'result':result();break;default:home()}}
 function mastered(w){return st.modeV.choice[w.id]==='known'}
 function streak(){let d=new Date(),n=0;d.setHours(12,0,0,0);let key=()=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');const done=k=>{let x=st.days[k];return !!(x&&(x.vocab||x.practice||x.legacyStudy))};if(!done(key()))d.setDate(d.getDate()-1);while(done(key())){n++;d.setDate(d.getDate()-1)}return n}
+// Date-stable daily illustration. 2026-12-26 starts with the selected original.
+const STREAK_ART=[
+ {file:'04.jpg',color:'#060f1e',digitEnd:46.3,daysEnd:54.3},
+ {file:'01.webp',color:'#010619',digitEnd:48.4,daysEnd:55.5},
+ {file:'02.webp',color:'#050d1c',digitEnd:46.7,daysEnd:55.4},
+ {file:'06.webp',color:'#050d1d',digitEnd:45.2,daysEnd:51.7},
+ {file:'07.webp',color:'#040f1f',digitEnd:47.3,daysEnd:54.7},
+ {file:'09.webp',color:'#030919',digitEnd:48.2,daysEnd:55.7},
+ {file:'10.webp',color:'#040c1b',digitEnd:43.8,daysEnd:52.1},
+ {file:'13.webp',color:'#070f1f',digitEnd:46.4,daysEnd:55.3}
+];
+function dayArt(d=new Date()){
+ const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+ const start=Math.floor(Date.UTC(2026,11,26)/86400000);
+ return STREAK_ART[((day-start)%STREAK_ART.length+STREAK_ART.length)%STREAK_ART.length];
+}
+// Lightweight rounded, slanted display digits, no external fonts or network.
+const HUD_DIGITS=[
+'M14 0H86Q100 0 100 14V106Q100 120 86 120H14Q0 120 0 106V14Q0 0 14 0ZM37 28Q32 28 32 34V86Q32 92 37 92H63Q68 92 68 86V34Q68 28 63 28Z',
+'M10 24L40 0H78Q86 0 86 8V112Q86 120 78 120H54Q46 120 46 112V35L12 54Q6 56 6 50V31Q6 27 10 24Z',
+'M14 0H86Q100 0 100 14V48Q100 59 88 65L34 92H92Q100 92 100 100V112Q100 120 92 120H8Q0 120 0 112V82Q0 71 12 65L68 37V28H33V40H0V14Q0 0 14 0Z',
+'M10 0H86Q100 0 100 14V49L88 60L100 71V106Q100 120 86 120H10Q0 120 0 110V87H32V92H68V73H36V47H68V28H32V34H0V10Q0 0 10 0Z',
+'M48 0H82Q90 0 90 8V73H100V101H90V112Q90 120 82 120H64Q56 120 56 112V101H8Q0 101 0 93V72ZM56 37L30 73H56Z',
+'M9 0H91Q100 0 100 9V28H33V45H86Q100 45 100 59V106Q100 120 86 120H14Q0 120 0 106V88H32V92H68V72H8Q0 72 0 64V8Q0 0 9 0Z',
+'M14 0H86Q100 0 100 14V34H68V28H32V47H86Q100 47 100 61V106Q100 120 86 120H14Q0 120 0 106V14Q0 0 14 0ZM32 72V92H68V72Z',
+'M7 0H93Q100 0 100 7V28L56 112Q52 120 45 120H20Q13 120 17 111L60 28H8Q0 28 0 20V8Q0 0 7 0Z',
+'M14 0H86Q100 0 100 14V48L90 60L100 72V106Q100 120 86 120H14Q0 120 0 106V72L10 60L0 48V14Q0 0 14 0ZM32 28V47H68V28ZM32 73V92H68V73Z',
+'M14 0H86Q100 0 100 14V106Q100 120 86 120H14Q0 120 0 106V86H32V92H68V73H14Q0 73 0 59V14Q0 0 14 0ZM32 28V47H68V28Z'
+];
+function hudNumber(digits){
+ const width=digits.length*110+22;
+ return '<svg x="23" y="172" width="414" height="240" viewBox="0 0 '+width+' 120" preserveAspectRatio="none"><g transform="translate(32 0) skewX(-15)" fill-rule="evenodd">'+[...digits].map((d,i)=>'<path transform="translate('+i*110+' 0)" d="'+HUD_DIGITS[Number(d)]+'"/>').join('')+'</g></svg>';
+}
+function streakBanner(n){
+ const a=dayArt(),digits=String(n).padStart(2,'0'),label=n===1?'day':'days';
+ // Original selected illustration is displayed intact. For variable numbers
+ // mask only the baked text, keeping the illustrated artwork unchanged.
+ const overlay=n===4?'':'<div class="streak-counter-mask" style="--mask-color:'+a.color+';--digit-end:'+a.digitEnd+'%;--days-end:'+a.daysEnd+'%"></div><svg class="streak-counter" viewBox="0 0 1000 500" aria-hidden="true">'+hudNumber(digits)+'<text x="438" y="410" font-size="47" class="streak-days">'+label+'</text></svg>';
+ return '<section class="new-streak" aria-label="連続学習日数 '+n+'日"><img src="streak-'+a.file+'" alt="" width="1536" height="768">'+overlay+'</section>';
+}
 function home(){let c=counts(),pct=Math.round(c.master/3000*100);main.innerHTML=
-'<section class="old-hero"><p class="old-hero-label">YOUR DAILY TOEIC JOURNEY</p><h1>今日の一歩が、3,000語への近道。</h1><p>完璧を目指さず、毎日少しずつ。続けた分だけ力になります。</p><div class="streak-box"><span>連続学習日数</span><strong>'+streak()+'日</strong></div></section>'+
-'<section class="card old-progress"><div class="row"><h2>学習進捗</h2><span class="progress-pct">'+pct+'%</span></div><div class="learned-stat"><strong>'+c.master.toLocaleString()+'</strong><span> / 3,000語 習得</span></div>'+progress(c.master,3000)+'<p class="muted">単語テストで習得した単語の進捗です。</p></section>'+
-'<section class="card old-levels"><h2>レベル別の習得状況</h2>'+LEVELS.map(lv=>{let group=W.filter(w=>w.level===lv),n=group.filter(mastered).length,total=group.length;return '<div class="barrow"><div class="row"><b>'+lv+'</b><span>'+n.toLocaleString()+' / '+total.toLocaleString()+'語 ・ '+Math.round(n/Math.max(1,total)*100)+'%</span></div>'+progress(n,Math.max(1,total))+'</div>'}).join('')+'</section>'}
+streakBanner(streak())+
+'<section class="card home-progress"><h2>学習進捗</h2><div class="home-stat"><div class="home-learned"><strong>'+c.master.toLocaleString()+'</strong><span>/ 3,000語 習得</span></div><span class="home-pct">'+pct+'%</span></div>'+progress(c.master,3000)+'</section>'+
+'<section class="card home-levels"><h2>レベル別の習得状況</h2>'+LEVELS.map(lv=>{let group=W.filter(w=>w.level===lv),n=group.filter(mastered).length,total=group.length;return '<div class="home-level-row"><b class="home-level-tag">'+lv+'</b><div><span>'+n.toLocaleString()+' / '+total.toLocaleString()+'語</span>'+progress(n,Math.max(1,total))+'</div></div>'}).join('')+'</section>'}
 function words(){main.innerHTML=header('VOCABULARY','英単語','3,000語を3段階・60ユニットに分類。')+
 '<section class="card setup"><div class="row"><b>単語学習</b><span class="pill">3,000語</span></div><p class="muted" style="margin:10px 0 16px">基礎から順番に学習するか、レベルと問題形式を選択できます。</p><div class="stack">'+btn('問題を解く','setup')+btn('単語一覧を開く','list','secondary')+'</div></section><h2 class="section-title">レベル別の進捗</h2><section class="card">'+['A','B','C'].map((a,i)=>{let seen=W.filter(w=>w.stage===a&&st.v[w.id]).length;return '<div class="barrow"><div class="row"><b>'+a+' '+['基礎','頻出','応用'][i]+'</b><span>'+seen+' / 1,000語</span></div>'+progress(seen,1000)+'</div>'+btn(a+'を学習','stage-'+a,'ghost')}).join('')+'</section><h2 class="section-title">単語一覧・検索</h2><div class="mode-grid">'+mode('全単語','英語・日本語で検索','book','list')+mode('保存した単語','お気に入りをまとめて確認','review','saved')+'</div>'}
 function stageOptions(sel,levels=LEVELS){return ['all',...levels].map(id=>'<option value="'+id+'" '+(id===sel?'selected':'')+'>'+(id==='all'?'すべてのレベル':id)+'</option>').join('')}
@@ -139,7 +179,7 @@ case'retry':{let s=session,missed=s.items.filter((it,i)=>!s.answers[i].ok);if(!m
 case'closedetail':detail.close();break;
 case'license':detail.className='';dc.innerHTML='<div class="row"><b>データの出典・利用条件</b><button class="close" data-act="closedetail" aria-label="閉じる">×</button></div><p class="license">NGSL 1.2 (Browne, Culligan & Phillips)／TSL 1.2 (Browne & Culligan) の公開語彙リストを参照して選定・再構成。関連データは CC BY-SA 4.0。既存のユーザー提供データの権利は変更しません。</p><p><a href="LICENSE-DATA.txt" target="_blank">出典・利用条件の詳細</a></p>';if(!detail.open)detail.showModal();break;
 }});
-$('#menu').addEventListener('click',()=>{detail.className='menu-sheet';let items=[['home','ホーム','home'],['list','単語一覧','book'],['words','単語テスト','spell'],['grammarpage','文法テスト','practice']];dc.innerHTML='<div class="menu-head"><strong>TOEIC 3,000 Words</strong><button class="close" data-act="closedetail" aria-label="閉じる">×</button></div><div class="navmenu">'+items.map(([v,n,i])=>'<button data-act="'+v+'" class="menu-item"><span>'+icon(i)+'</span>'+n+'</button>').join('')+'</div>';if(!detail.open)detail.showModal()});
+$('#menu').addEventListener('click',()=>{detail.className='menu-sheet';let items=[['home','ホーム','home'],['list','単語一覧','book'],['words','単語テスト','spell'],['grammarpage','文法テスト','practice']];dc.innerHTML='<div class="menu-head"><strong>TOEIC 3000</strong><button class="close" data-act="closedetail" aria-label="閉じる">×</button></div><div class="navmenu">'+items.map(([v,n,i])=>'<button data-act="'+v+'" class="menu-item"><span>'+icon(i)+'</span>'+n+'</button>').join('')+'</div>';if(!detail.open)detail.showModal()});
 document.addEventListener('change',e=>{switch(e.target.id){case'stage':setup.stage=e.target.value;setup.unit='all';setupView();break;case'unit':setup.unit=e.target.value;break;case'format':setup.mode=e.target.value;break;case'num':setup.count=+e.target.value;break;case'grammarStage':grammarStage=e.target.value;grammarPage();break;case'grammarCount':grammarCount=+e.target.value;break;case'grammarOrder':grammarOrder=e.target.value==='ordered'?'ordered':'random';st.grammarOrder=grammarOrder;save();break;case'direction':setup.direction=e.target.value;break;case'order':setup.order=e.target.value;break;case'filterStage':list.stage=e.target.value;list.page=0;renderList();break;case'pageSelect':list.page=+e.target.value;renderList();window.scrollTo(0,0);break}});
 document.addEventListener('input',e=>{if(e.target.id==='writtenAnswer'&&session&&!session.answered)$('#originalSubmit').disabled=!e.target.value.trim()});
 document.addEventListener('keydown',e=>{if(e.target.id==='writtenAnswer'&&e.key==='Enter'&&!e.isComposing&&session&&!session.answered&&!$('#originalSubmit').disabled){e.preventDefault();$('#originalSubmit').click()}});
