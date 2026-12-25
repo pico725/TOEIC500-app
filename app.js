@@ -65,7 +65,7 @@ function go(v){if(detail.open)detail.close();detail.className='';view=v;render()
 function render(){nav();switch(view){case'home':home();break;case'words':setupView();break;case'list':wordList();break;case'setup':setupView();break;case'grammarpage':grammarPage();break;case'quiz':quiz();break;case'result':result();break;default:home()}}
 function mastered(w){return st.modeV.choice[w.id]==='known'}
 function streak(){let d=new Date(),n=0;d.setHours(12,0,0,0);let key=()=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');const done=k=>{let x=st.days[k];return !!(x&&(x.vocab||x.practice||x.legacyStudy))};if(!done(key()))d.setDate(d.getDate()-1);while(done(key())){n++;d.setDate(d.getDate()-1)}return n}
-// Date-stable daily illustration. 2026-12-26 starts with the selected original.
+// Eight approved home illustrations.
 const STREAK_ART=[
  {file:'04.jpg',color:'#060f1e',digitEnd:46.3,daysEnd:54.3},
  {file:'01.webp',color:'#010619',digitEnd:48.4,daysEnd:55.5},
@@ -76,11 +76,37 @@ const STREAK_ART=[
  {file:'10.webp',color:'#040c1b',digitEnd:43.8,daysEnd:52.1},
  {file:'13.webp',color:'#070f1f',digitEnd:46.4,daysEnd:55.3}
 ];
-function dayArt(d=new Date()){
- const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
- const start=Math.floor(Date.UTC(2026,11,26)/86400000);
- return STREAK_ART[((day-start)%STREAK_ART.length+STREAK_ART.length)%STREAK_ART.length];
+// A new app opening selects a different one of the eight illustrations.
+// Stored separately from all learning and word-list state.
+const STREAK_ART_KEY='toeic3000_last_launch_art_v1';
+function pickLaunchArt(previous){
+ const other=STREAK_ART.filter(a=>a.file!==previous);
+ return other[Math.floor(Math.random()*other.length)];
 }
+function loadLaunchArt(){
+ let last=null;
+ try{last=localStorage.getItem(STREAK_ART_KEY)}catch{}
+ const selection=pickLaunchArt(last);
+ try{localStorage.setItem(STREAK_ART_KEY,selection.file)}catch{}
+ return selection;
+}
+let currentStreakArt=loadLaunchArt();
+function dayArt(){return currentStreakArt}
+// iOS may resume the same standalone PWA instead of reloading the document.
+// Treat returning from the background as another opening, without restarting
+// a quiz or changing the current word-list position.
+let streakWasHidden=document.hidden;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){streakWasHidden=true;return}
+ if(!streakWasHidden)return;
+ streakWasHidden=false;
+ currentStreakArt=pickLaunchArt(currentStreakArt.file);
+ try{localStorage.setItem(STREAK_ART_KEY,currentStreakArt.file)}catch{}
+ if(view==='home'){
+  const banner=main.querySelector('.new-streak');
+  if(banner)banner.outerHTML=streakBanner(streak());
+ }
+});
 // Lightweight rounded, slanted display digits, no external fonts or network.
 const HUD_DIGITS=[
 'M14 0H86Q100 0 100 14V106Q100 120 86 120H14Q0 120 0 106V14Q0 0 14 0ZM37 28Q32 28 32 34V86Q32 92 37 92H63Q68 92 68 86V34Q68 28 63 28Z',
