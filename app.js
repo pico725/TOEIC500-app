@@ -65,47 +65,12 @@ function go(v){if(detail.open)detail.close();detail.className='';view=v;render()
 function render(){nav();switch(view){case'home':home();break;case'words':setupView();break;case'list':wordList();break;case'setup':setupView();break;case'grammarpage':grammarPage();break;case'quiz':quiz();break;case'result':result();break;default:home()}}
 function mastered(w){return st.modeV.choice[w.id]==='known'}
 function streak(){let d=new Date(),n=0;d.setHours(12,0,0,0);let key=()=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');const done=k=>{let x=st.days[k];return !!(x&&(x.vocab||x.practice||x.legacyStudy))};if(!done(key()))d.setDate(d.getDate()-1);while(done(key())){n++;d.setDate(d.getDate()-1)}return n}
-// Eight approved home illustrations.
-const STREAK_ART=[
- {file:'04.jpg',color:'#060f1e',digitEnd:46.3,daysEnd:54.3},
- {file:'01.webp',color:'#010619',digitEnd:48.4,daysEnd:55.5},
- {file:'02.webp',color:'#050d1c',digitEnd:46.7,daysEnd:55.4},
- {file:'06.webp',color:'#050d1d',digitEnd:45.2,daysEnd:51.7},
- {file:'07.webp',color:'#040f1f',digitEnd:47.3,daysEnd:54.7},
- {file:'09.webp',color:'#030919',digitEnd:48.2,daysEnd:55.7},
- {file:'10.webp',color:'#040c1b',digitEnd:43.8,daysEnd:52.1},
- {file:'13.webp',color:'#070f1f',digitEnd:46.4,daysEnd:55.3}
-];
-// A new app opening selects a different one of the eight illustrations.
-// Stored separately from all learning and word-list state.
-const STREAK_ART_KEY='toeic3000_last_launch_art_v1';
-function pickLaunchArt(previous){
- const other=STREAK_ART.filter(a=>a.file!==previous);
- return other[Math.floor(Math.random()*other.length)];
-}
-function loadLaunchArt(){
- let last=null;
- try{last=localStorage.getItem(STREAK_ART_KEY)}catch{}
- const selection=pickLaunchArt(last);
- try{localStorage.setItem(STREAK_ART_KEY,selection.file)}catch{}
- return selection;
-}
-let currentStreakArt=loadLaunchArt();
-function dayArt(){return currentStreakArt}
-// iOS may resume the same standalone PWA instead of reloading the document.
-// Treat returning from the background as another opening, without restarting
-// a quiz or changing the current word-list position.
-let streakWasHidden=document.hidden;
+// Pause the silent home animation when the app is in the background.
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){streakWasHidden=true;return}
- if(!streakWasHidden)return;
- streakWasHidden=false;
- currentStreakArt=pickLaunchArt(currentStreakArt.file);
- try{localStorage.setItem(STREAK_ART_KEY,currentStreakArt.file)}catch{}
- if(view==='home'){
-  const banner=main.querySelector('.new-streak');
-  if(banner)banner.outerHTML=streakBanner(streak());
- }
+ const video=main.querySelector('.streak-walk');
+ if(!video)return;
+ if(document.hidden)video.pause();
+ else if(!matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{});
 });
 // Lightweight rounded, slanted display digits, no external fonts or network.
 const HUD_DIGITS=[
@@ -124,12 +89,31 @@ function hudNumber(digits){
  const width=digits.length*110+22;
  return '<svg x="23" y="172" width="414" height="240" viewBox="0 0 '+width+' 120" preserveAspectRatio="none"><g transform="translate(32 0) skewX(-15)" fill-rule="evenodd">'+[...digits].map((d,i)=>'<path transform="translate('+i*110+' 0)" d="'+HUD_DIGITS[Number(d)]+'"/>').join('')+'</g></svg>';
 }
+// One shuffled deck per seven app launches. No repeat across deck boundaries.
+const STREAK_THEMES=['spring','summer','autumn','winter','stars','letters','orange'];
+const STREAK_THEME_KEY='toeic3000_streak_theme_deck_v1';
+function nextStreakTheme(){
+ let previous=null,remaining=[];
+ try{
+  const saved=JSON.parse(localStorage.getItem(STREAK_THEME_KEY)||'null');
+  if(saved&&STREAK_THEMES.includes(saved.previous))previous=saved.previous;
+  if(saved&&Array.isArray(saved.remaining))remaining=[...new Set(saved.remaining.filter(x=>STREAK_THEMES.includes(x)&&x!==previous))];
+ }catch{}
+ if(!remaining.length){
+  remaining=shuffle(STREAK_THEMES);
+  if(remaining[0]===previous){const swap=1+Math.floor(Math.random()*(remaining.length-1));[remaining[0],remaining[swap]]=[remaining[swap],remaining[0]];}
+ }
+ const selected=remaining.shift();
+ try{localStorage.setItem(STREAK_THEME_KEY,JSON.stringify({previous:selected,remaining}))}catch{}
+ return selected;
+}
+const launchStreakTheme=nextStreakTheme();
 function streakBanner(n){
- const a=dayArt(),digits=String(n).padStart(2,'0'),label=n===1?'day':'days';
- // Original selected illustration is displayed intact. For variable numbers
- // mask only the baked text, keeping the illustrated artwork unchanged.
- const overlay=n===4?'':'<div class="streak-counter-mask" style="--mask-color:'+a.color+';--digit-end:'+a.digitEnd+'%;--days-end:'+a.daysEnd+'%"></div><svg class="streak-counter" viewBox="0 0 1000 500" aria-hidden="true">'+hudNumber(digits)+'<text x="438" y="410" font-size="47" class="streak-days">'+label+'</text></svg>';
- return '<section class="new-streak" aria-label="連続学習日数 '+n+'日"><img src="streak-'+a.file+'" alt="" width="1536" height="768">'+overlay+'</section>';
+ const digits=String(n).padStart(2,'0'),label=n===1?'day':'days';
+ const theme=launchStreakTheme,asset='streak-theme-'+theme;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const media=reduced?'<img class="streak-walk-still" src="'+asset+'-poster.jpg" alt="">':'<video class="streak-walk" src="'+asset+'.mp4" poster="'+asset+'-poster.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>';
+ return '<section class="new-streak video-streak theme-'+theme+'" data-streak-theme="'+theme+'" aria-label="連続学習日数 '+n+'日"><div class="streak-video-pane">'+media+'</div><svg class="streak-counter" viewBox="0 0 1000 500" aria-hidden="true"><text x="50" y="112" font-size="74" letter-spacing="4" class="streak-title">STREAK</text><path d="M51 133H571L563 144H43Z"/>'+hudNumber(digits)+'<text x="438" y="410" font-size="47" class="streak-days">'+label+'</text></svg></section>';
 }
 function home(){let c=counts(),pct=Math.round(c.master/3000*100);main.innerHTML=
 streakBanner(streak())+

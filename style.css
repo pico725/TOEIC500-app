@@ -207,3 +207,20 @@ input,select{font-size:16px;font-weight:400}
 .home-level-row>div>span{display:block;font-size:15px;font-weight:700;color:#12263d;margin-bottom:6px}
 .home-level-row .progress{height:8px}
 @media(max-width:350px){.home-learned span{font-size:12px}.home-pct{padding:4px 8px}.home-learned strong{font-size:32px}}
+
+/* Silent walk animation: retain the original 2:1 streak card and dynamic counter. */
+.video-streak{background:var(--streak-bg,#ff9024)}
+.video-streak .streak-video-pane{position:absolute;inset:0;width:100%;background:var(--streak-bg,#ff9024);overflow:hidden}
+.video-streak .streak-counter{fill:var(--streak-ink,#151822)}
+.video-streak .streak-days{stroke:var(--streak-ink,#151822)}
+.video-streak .streak-walk,.video-streak .streak-walk-still{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.video-streak .streak-title{font-family:HUD,Arial,sans-serif;font-weight:700;font-style:italic}
+
+/* Seven approved muted themes; only the streak card changes. */
+.video-streak.theme-spring{--streak-bg:#CFC1D7;--streak-ink:#352A40}
+.video-streak.theme-summer{--streak-bg:#B4C7AB;--streak-ink:#20362C}
+.video-streak.theme-autumn{--streak-bg:#DED0B3;--streak-ink:#41382C}
+.video-streak.theme-winter{--streak-bg:#ADC8D7;--streak-ink:#193443}
+.video-streak.theme-stars{--streak-bg:#2E515B;--streak-ink:#F9EACD}
+.video-streak.theme-letters{--streak-bg:#F0D06B;--streak-ink:#18313B}
+.video-streak.theme-orange{--streak-bg:#FF7E16;--streak-ink:#151822}
