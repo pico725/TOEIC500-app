@@ -11,15 +11,19 @@ const AppSound=(()=>{
  const key='toeic3000_audio_settings_v1';
  let prefs={bgm:true,sfx:true,track:'study'};
  try{let x=JSON.parse(localStorage.getItem(key)||'null');for(const k of ['bgm','sfx'])if(x&&typeof x[k]==='boolean')prefs[k]=x[k];if(x&&tracks.has(x.track))prefs.track=x.track;}catch{}
- let ctx=null,fx={},source=null,music=null,musicId=null,musicGain=null,started=false,ducked=false;
- const musicBuffers=new Map(),loading=new Map(),failed=new Set();
- const fallbackMusic=new Audio(tracks.get(prefs.track).file);fallbackMusic.loop=true;fallbackMusic.preload='none';
+ let ctx=null,fx={},source=null,started=false,ducked=false,duckPaused=false;
+ // Stream BGM through a single reusable native audio element, independent of Web Audio SFX.
+ // This avoids waiting for the entire file to download and decode into memory.
+ const music=document.createElement('audio');
+ music.id='app-bgm';music.hidden=true;music.loop=true;music.preload=prefs.bgm?'auto':'none';
+ music.setAttribute('playsinline','');music.src=tracks.get(prefs.track).file;
+ try{music.volume=.82}catch{}
+ document.body.appendChild(music);
  const fallbackFx=Object.fromEntries(['select','correct','wrong'].map(name=>{let a=new Audio(name+'.wav');a.preload='auto';return [name,a];}));
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(AudioCtx){
    ctx=new AudioCtx({latencyHint:'interactive'});
-   musicGain=ctx.createGain();musicGain.gain.value=.82;musicGain.connect(ctx.destination);
    for(const [name,data] of Object.entries(SOUND_PCM)){
     const raw=atob(data.pcm),buf=ctx.createBuffer(1,raw.length/2,data.rate),ch=buf.getChannelData(0);
     for(let i=0;i<ch.length;i++){const v=raw.charCodeAt(i*2)|(raw.charCodeAt(i*2+1)<<8);ch[i]=(v>=32768?v-65536:v)/32768;}
@@ -27,44 +31,26 @@ const AppSound=(()=>{
    }
   }
  }catch{ctx=null;fx={};}
- function fallback(){
-  if(!prefs.bgm||!started||document.hidden)return;
-  const file=tracks.get(prefs.track).file;
-  if(!fallbackMusic.src.endsWith('/'+file)){fallbackMusic.pause();fallbackMusic.src=file;}
-  if(fallbackMusic.paused)fallbackMusic.play().catch(()=>{});
- }
- function loadMusic(id=prefs.track){
-  if(!ctx||loading.has(id)||musicBuffers.has(id)||failed.has(id)||!prefs.bgm)return;
-  const job=fetch(tracks.get(id).file).then(r=>{if(!r.ok)throw Error('BGM');return r.arrayBuffer()}).then(b=>id===prefs.track?ctx.decodeAudioData(b):null).then(buffer=>{
-   if(!buffer||id!==prefs.track)return;
-   musicBuffers.clear();musicBuffers.set(id,buffer);ensureMusic();
-  }).catch(()=>{failed.add(id);if(id===prefs.track)fallback();}).finally(()=>{loading.delete(id);if(id===prefs.track&&!musicBuffers.has(id)&&!failed.has(id)&&prefs.bgm&&started)loadMusic(id);});
-  loading.set(id,job);
- }
- function stopMusic(){
-  if(music){try{music.stop()}catch{}music=null;musicId=null;}
-  fallbackMusic.pause();
- }
+ function stopMusic(){music.pause();}
  function ensureMusic(){
-  if(!prefs.bgm||!started||document.hidden)return;
-  const id=prefs.track;
-  if(ctx&&!failed.has(id)){
-   const buffer=musicBuffers.get(id);
-   if(!buffer){loadMusic(id);return;}
-   if(ctx.state!=='running'||(music&&musicId===id))return;
-   stopMusic();
-   const m=ctx.createBufferSource();m.buffer=buffer;m.loop=true;m.connect(musicGain);music=m;musicId=id;m.start(0);
-  }else fallback();
+  if(!prefs.bgm||document.hidden||duckPaused||!music.paused)return;
+  // play() is called synchronously from the user's tap, not after resume/decode.
+  try{const p=music.play();if(p&&p.catch)p.catch(()=>{});}catch{}
  }
  function unlock(){
   if(!prefs.bgm&&!prefs.sfx)return;
   started=true;
-  if(ctx&&ctx.state!=='running'){ctx.resume().then(ensureMusic).catch(()=>{});}else ensureMusic();
+  if(prefs.bgm)ensureMusic();
+  if(prefs.sfx&&ctx&&ctx.state!=='running'){try{ctx.resume().catch(()=>{});}catch{}}
  }
- if(prefs.bgm)loadMusic();
+ // Automatic start when the browser permits it; iOS may require a tap.
+ // The selected file alone is prepared up front.
+ if(prefs.bgm)ensureMusic();
  document.addEventListener('pointerup',unlock,{capture:true,passive:true});
  document.addEventListener('touchend',unlock,{capture:true,passive:true});
  document.addEventListener('click',unlock,{capture:true});
+ // Safety against a delayed play request completing after the preference is turned off.
+ music.addEventListener('play',()=>{if(!prefs.bgm||document.hidden||duckPaused)stopMusic();else started=true;});
  function stopEffect(){
   if(source){try{source.stop()}catch{}source=null;}
   for(const a of Object.values(fallbackFx)){try{a.pause()}catch{}}
@@ -81,17 +67,22 @@ const AppSound=(()=>{
  function set(k,on){
   if(k==='track'){
    if(!tracks.has(on)||on===prefs.track)return;
-   stopMusic();musicBuffers.clear();prefs.track=on;persist();
+   stopMusic();prefs.track=on;persist();
+   music.preload=prefs.bgm?'auto':'none';music.src=tracks.get(on).file;
    if(prefs.bgm)unlock();
    return;
   }
   if(k!=='bgm'&&k!=='sfx')return;
   prefs[k]=!!on;persist();
-  if(k==='bgm'&&!on)stopMusic();if(k==='sfx'&&!on)stopEffect();
+  if(k==='bgm'){music.preload=on?'auto':'none';if(!on)stopMusic();}if(k==='sfx'&&!on)stopEffect();
   if(on)unlock();
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();stopEffect()}else if(started&&prefs.bgm){unlock();}});
  window.addEventListener('pagehide',()=>{stopMusic();stopEffect()});
- function duck(on){ducked=on;if(musicGain&&ctx){const t=ctx.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setTargetAtTime(on?.16:.82,t,.045)}}
+ function duck(on){
+  ducked=!!on;duckPaused=false;
+  try{music.volume=on?.16:.82;duckPaused=on&&Math.abs(music.volume-.16)>.1;}catch{duckPaused=on;}
+  if(duckPaused)stopMusic();else if(!on&&started&&prefs.bgm)ensureMusic();
+ }
  return {get:k=>prefs[k],set,play,duck};
 })();
